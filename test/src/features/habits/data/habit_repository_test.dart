@@ -177,6 +177,40 @@ void main() {
     });
   });
 
+  group('reorder', () {
+    test('applies the given order', () async {
+      await habits.create(aHabit(id: 'a'));
+      await habits.create(aHabit(id: 'b'));
+      await habits.create(aHabit(id: 'c'));
+
+      await habits.reorder(<String>['c', 'a', 'b']);
+
+      final List<Habit> active = await habits.watchActive().first;
+      expect(active.map((Habit h) => h.id), <String>['c', 'a', 'b']);
+    });
+
+    test('a later create still lands last', () async {
+      await habits.create(aHabit(id: 'a'));
+      await habits.create(aHabit(id: 'b'));
+      await habits.reorder(<String>['b', 'a']);
+      await habits.create(aHabit(id: 'c'));
+
+      final List<Habit> active = await habits.watchActive().first;
+      expect(active.map((Habit h) => h.id), <String>['b', 'a', 'c']);
+    });
+
+    test('archiving does not disturb the remaining order', () async {
+      await habits.create(aHabit(id: 'a'));
+      await habits.create(aHabit(id: 'b'));
+      await habits.create(aHabit(id: 'c'));
+      await habits.reorder(<String>['c', 'b', 'a']);
+      await habits.setArchived('b', archived: true);
+
+      final List<Habit> active = await habits.watchActive().first;
+      expect(active.map((Habit h) => h.id), <String>['c', 'a']);
+    });
+  });
+
   group('create', () {
     test('puts a new habit last', () async {
       await habits.create(aHabit(id: 'a'));

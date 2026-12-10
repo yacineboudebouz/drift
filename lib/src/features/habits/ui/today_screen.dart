@@ -9,6 +9,7 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../domain/domain.dart';
 import 'completion_controller.dart';
+import '../data/habit_repository_providers.dart';
 import 'archive_provider.dart';
 import 'theme_controller.dart';
 import 'archive_screen.dart';
@@ -131,20 +132,37 @@ class TodayScreen extends ConsumerWidget {
                           )
                         : visible.isEmpty
                         ? const TodayAllDone()
-                        : ListView.separated(
+                        : ReorderableListView.builder(
                             padding: const EdgeInsets.only(
                               bottom: AppSpacing.huge,
                             ),
                             itemCount: visible.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: AppSpacing.listGap),
+                            // Long-press to drag: the card's tap still completes the
+                            // habit, and reordering needs no mode and no new screen.
+                            buildDefaultDragHandles: false,
+                            // Reordering inside a filtered list would mean moving a
+                            // row relative to rows you cannot see.
+                            onReorderItem: holder.filter == HabitFilter.all
+                                ? (int from, int to) =>
+                                      _reorder(ref, visible, from, to)
+                                : (_, _) {},
+                            proxyDecorator: _liftedCard,
                             itemBuilder: (BuildContext context, int index) {
                               final HabitDayEntry entry = visible[index];
-                              return HabitCard(
+                              return Padding(
                                 key: ValueKey<String>(entry.habit.id),
-                                entry: entry,
-                                onToggle: () => _primaryAction(context, ref, entry),
-                                onOpen: () => _openDetail(context, entry),
+                                padding: const EdgeInsets.only(
+                                  bottom: AppSpacing.listGap,
+                                ),
+                                child: ReorderableDelayedDragStartListener(
+                                  index: index,
+                                  child: HabitCard(
+                                    entry: entry,
+                                    onToggle: () =>
+                                        _primaryAction(context, ref, entry),
+                                    onOpen: () => _openDetail(context, entry),
+                                  ),
+                                ),
                               );
                             },
                           ),
@@ -173,6 +191,44 @@ class TodayScreen extends ConsumerWidget {
       return;
     }
     _toggle(ref, entry);
+  }
+
+  /// Persists a drag, then lets the stream re-render the new order.
+  ///
+  /// No local reordering here: the database is the source of truth, and the list
+  /// follows it. Reordering the list in place as well would be a second truth that
+  /// disagrees for one frame.
+  void _reorder(
+    WidgetRef ref,
+    List<HabitDayEntry> entries,
+    int from,
+    int to,
+  ) {
+    final List<String> ids = entries
+        .map((HabitDayEntry entry) => entry.habit.id)
+        .toList();
+    // `onReorderItem` already gives the index after the removal, so no off-by-one
+    // compensation is needed here. (The old `onReorder` required it.)
+    final String moved = ids.removeAt(from);
+    ids.insert(to.clamp(0, ids.length), moved);
+    ref.read(habitRepositoryProvider).reorder(ids);
+  }
+
+  /// A dragged card, lifted: it has to leave the list visually or the drag reads as
+  /// a scroll.
+  Widget _liftedCard(Widget child, int index, Animation<double> animation) {
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (BuildContext context, Widget? _) => Transform.scale(
+        scale: 1.02,
+        child: Material(
+          color: const Color(0x00000000),
+          elevation: 8 * animation.value,
+          borderRadius: AppRadii.lgAll,
+          child: child,
+        ),
+      ),
+    );
   }
 
   void _openDetail(BuildContext context, HabitDayEntry entry) {
