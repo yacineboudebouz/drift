@@ -140,6 +140,12 @@ abstract final class AppStrings {
   static const String statusClean = 'Clean';
   static const String statusSlipped = 'Slipped';
   static const String milestones = 'Milestones';
+  static const String notes = 'Notes';
+  static const String noteHint = 'What happened?';
+  static const String noteAdd = 'Add';
+  static const String noteEmpty = 'Nothing written yet.';
+  static const String noteDelete = 'Delete';
+  static const String noteFailed = 'Could not save that note.';
   static const String milestonesEmpty =
       'Milestones appear here as your streaks grow.';
   static const String milestoneStarted = 'Started tracking';

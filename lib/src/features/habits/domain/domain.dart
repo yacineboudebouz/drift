@@ -14,6 +14,7 @@ export 'habit.dart';
 export 'habit_schedule.dart';
 export 'habit_score.dart';
 export 'milestone.dart';
+export 'note.dart';
 export 'reminder.dart';
 export 'schedule_rules.dart';
 export 'streak.dart';

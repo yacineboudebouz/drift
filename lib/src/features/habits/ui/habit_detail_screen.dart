@@ -18,6 +18,7 @@ import 'habit_detail_provider.dart';
 import 'habit_editor_holder.dart';
 import 'habit_editor_screen.dart';
 import 'widgets/milestone_timeline.dart';
+import 'widgets/notes_section.dart';
 import 'widgets/stat_fact.dart';
 
 /// One habit, in full.
@@ -159,6 +160,29 @@ class DetailSlivers extends ConsumerWidget {
               entry: entry,
               isBusy: isBusy,
               controller: controller,
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.xl,
+            AppSpacing.lg,
+            0,
+          ),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  AppStrings.notes,
+                  style: text.labelSmall?.copyWith(
+                    color: palette.onSurfaceMuted,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                NotesSection(habitId: habit.id, day: entry.day),
+              ],
             ),
           ),
         ),
