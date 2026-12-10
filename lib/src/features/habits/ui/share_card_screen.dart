@@ -14,6 +14,8 @@ import '../../../shared/content/app_strings.dart';
 import '../../../shared/design/design.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_pill.dart';
+import '../../../shared/widgets/app_dialog.dart';
+import '../../../shared/widgets/app_text_action.dart';
 import '../domain/domain.dart';
 import 'day_agenda_provider.dart';
 
@@ -37,6 +39,11 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
   /// Null means "the app's own background". An explicit tone is a share choice, not a
   /// theme: the card leaves the app, so it should be allowed to look like a poster.
   Color? _background;
+
+  ShareCardPeriod _period = ShareCardPeriod.month;
+
+  /// Which habits are on the card. Empty until the list loads, then all of them.
+  Set<String>? _selectedIds;
   bool _isSharing = false;
   String? _error;
 
@@ -57,10 +64,16 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
         entry.habit.id: entry.history,
     };
 
+    _selectedIds ??= habits.map((Habit habit) => habit.id).toSet();
+    final List<Habit> chosen = habits
+        .where((Habit habit) => _selectedIds!.contains(habit.id))
+        .toList(growable: false);
+
     final ShareCardData card = ShareCardRules.build(
-      habits: habits,
+      habits: chosen,
       logsByHabit: logs,
       month: today,
+      period: _period,
     );
 
     return Scaffold(
@@ -94,6 +107,7 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
                               card: card,
                               shape: _shape,
                               background: _background,
+                              period: _period,
                             ),
                           ),
                         ),
@@ -110,6 +124,32 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: <Widget>[
+                      AppPill(
+                        label: AppStrings.sharePeriodMonth,
+                        isSelected: _period == ShareCardPeriod.month,
+                        onTap: () =>
+                            setState(() => _period = ShareCardPeriod.month),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      AppPill(
+                        label: AppStrings.sharePeriodYear,
+                        isSelected: _period == ShareCardPeriod.year,
+                        onTap: () =>
+                            setState(() => _period = ShareCardPeriod.year),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      AppPill(
+                        label: AppStrings.shareHabits(chosen.length),
+                        onTap: habits.isEmpty
+                            ? null
+                            : () => _pickHabits(context, habits),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: <Widget>[
@@ -151,6 +191,22 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
         ),
       ),
     );
+  }
+
+  /// Choose which habits appear. A card with thirty rows is a spreadsheet, so the cap
+  /// stays at the domain's maximum even when every habit is picked.
+  Future<void> _pickHabits(BuildContext context, List<Habit> habits) async {
+    final Set<String>? picked = await showAppDialog<Set<String>>(
+      context: context,
+      builder: (BuildContext context) => HabitPickerDialog(
+        habits: habits,
+        selected: _selectedIds ?? <String>{},
+      ),
+    );
+    if (picked == null || !mounted) {
+      return;
+    }
+    setState(() => _selectedIds = picked);
   }
 
   Future<void> _share() async {
@@ -221,10 +277,12 @@ class MonthCard extends StatelessWidget {
     required this.card,
     required this.shape,
     this.background,
+    this.period = ShareCardPeriod.month,
   });
 
   final ShareCardData card;
   final CardShape shape;
+  final ShareCardPeriod period;
 
   /// Null uses the app background.
   final Color? background;
@@ -245,7 +303,16 @@ class MonthCard extends StatelessWidget {
         : const Color(0xFF9BA3AD);
     final TextTheme text = theme.apply(bodyColor: ink, displayColor: ink);
     final Day month = Day(card.year, card.month, 1);
-    final List<int> header = ShareCardRules.weekdayHeader(month);
+    final bool isYear = period == ShareCardPeriod.year;
+    final List<String> header = isYear
+        ? <String>[
+            for (int index = 1; index <= 12; index++)
+              AppDates.monthShort(Day(card.year, index, 1)).substring(0, 1),
+          ]
+        : <String>[
+            for (final int weekday in ShareCardRules.weekdayHeader(month))
+              AppDates.weekdayLetter(weekday),
+          ];
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -260,12 +327,16 @@ class MonthCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: <Widget>[
-                Text(AppDates.monthLong(month), style: text.titleLarge),
-                const SizedBox(width: AppSpacing.sm),
                 Text(
-                  '${card.year}',
-                  style: text.bodySmall?.copyWith(color: muted),
+                  isYear ? '${card.year}' : AppDates.monthLong(month),
+                  style: text.titleLarge,
                 ),
+                const SizedBox(width: AppSpacing.sm),
+                if (!isYear)
+                  Text(
+                    '${card.year}',
+                    style: text.bodySmall?.copyWith(color: muted),
+                  ),
                 const Spacer(),
                 Text(
                   AppStrings.appName,
@@ -276,11 +347,14 @@ class MonthCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.lg),
             Row(
               children: <Widget>[
-                for (final int weekday in header)
+                // The name column is fixed width, so the header needs the same offset.
+                SizedBox(width: isYear ? 84 : 0),
+                if (isYear) const SizedBox(width: AppSpacing.sm),
+                for (final String label in header)
                   Expanded(
                     child: Center(
                       child: Text(
-                        AppDates.weekdayLetter(weekday),
+                        label,
                         style: text.labelSmall?.copyWith(color: muted),
                       ),
                     ),
@@ -295,7 +369,9 @@ class MonthCard extends StatelessWidget {
               ),
             const Spacer(),
             Text(
-              AppDates.dayHeader(month, month),
+              isYear
+                  ? AppStrings.shareYearCaption
+                  : AppDates.dayHeader(month, month),
               style: text.bodySmall?.copyWith(color: muted),
             ),
           ],
@@ -460,6 +536,100 @@ class CardColourRow extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Which habits go on the card.
+class HabitPickerDialog extends StatefulWidget {
+  const HabitPickerDialog({
+    super.key,
+    required this.habits,
+    required this.selected,
+  });
+
+  final List<Habit> habits;
+  final Set<String> selected;
+
+  @override
+  State<HabitPickerDialog> createState() => _HabitPickerDialogState();
+}
+
+class _HabitPickerDialogState extends State<HabitPickerDialog> {
+  late final Set<String> _chosen = <String>{...widget.selected};
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme text = Theme.of(context).textTheme;
+
+    return AppDialog(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(AppStrings.shareChooseHabits, style: text.titleLarge),
+          const SizedBox(height: AppSpacing.sm),
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                children: <Widget>[
+                  for (final Habit habit in widget.habits)
+                    InkWell(
+                      onTap: () => setState(() {
+                        if (!_chosen.remove(habit.id)) {
+                          _chosen.add(habit.id);
+                        }
+                      }),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.sm,
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            Icon(
+                              _chosen.contains(habit.id)
+                                  ? Icons.check_box_rounded
+                                  : Icons.check_box_outline_blank_rounded,
+                              size: AppSizes.iconMd,
+                              color: _chosen.contains(habit.id)
+                                  ? context.habitRampFor(habit.hue).accent
+                                  : palette.onSurfaceMuted,
+                            ),
+                            const SizedBox(width: AppSpacing.md),
+                            Expanded(
+                              child: Text(
+                                habit.title,
+                                style: text.bodyMedium,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: <Widget>[
+              AppTextAction(
+                label: AppStrings.cancel,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+              const Spacer(),
+              AppButton(
+                label: AppStrings.gotIt,
+                expand: false,
+                onPressed: () => Navigator.of(context).pop(_chosen),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

@@ -175,6 +175,13 @@ abstract final class AppStrings {
   static const String shareCardEmpty =
       'Nothing recorded this month yet, so the card would be blank.';
   static const String share = 'Share';
+  static const String sharePeriodMonth = 'Month';
+  static const String sharePeriodYear = 'Year';
+  static const String shareYearCaption = 'A year of it';
+  static const String shareChooseHabits = 'Habits on the card';
+  static const String sharePickAll = 'All';
+  static const String sharePickNone = 'None';
+  static String shareHabits(int count) => 'Habits $count';
   static const String shareFailed = 'Could not make the image.';
   static const String backup = 'Backup';
   static const String backupBody =

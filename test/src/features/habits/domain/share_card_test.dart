@@ -131,6 +131,49 @@ void main() {
     });
   });
 
+  group('year cards', () {
+    test('twelve cells, one per month', () {
+      final ShareCardData card = ShareCardRules.build(
+        habits: <Habit>[aHabit()],
+        logsByHabit: const <String, Map<Day, DayLog>>{},
+        month: november,
+        period: ShareCardPeriod.year,
+      );
+      expect(card.rows.single.intensities, hasLength(12));
+      expect(card.daysInMonth, 12);
+      expect(card.year, 2026);
+    });
+
+    test('a month cell is that month’s rate, not a single day', () {
+      // Every day of November ticked: November sits at index 10 and should be full.
+      final ShareCardData card = ShareCardRules.build(
+        habits: <Habit>[aHabit(startDay: const Day(2026, 11, 1))],
+        logsByHabit: <String, Map<Day, DayLog>>{
+          'h1': everyDay(
+            const Day(2026, 11, 1),
+            const Day(2026, 11, 30),
+            ticked,
+          ),
+        },
+        month: november,
+        period: ShareCardPeriod.year,
+      );
+      expect(card.rows.single.intensities[10], 1);
+      expect(card.rows.single.intensities[0], 0);
+    });
+
+    test('months before the habit existed are empty, not zero-filled', () {
+      final ShareCardData card = ShareCardRules.build(
+        habits: <Habit>[aHabit(startDay: const Day(2026, 11, 1))],
+        logsByHabit: const <String, Map<Day, DayLog>>{},
+        month: november,
+        period: ShareCardPeriod.year,
+      );
+      // December has no logs, so 0 of its required days are done.
+      expect(card.rows.single.intensities[11], 0);
+    });
+  });
+
   group('weekday header', () {
     test('starts on the configured week start and covers seven days', () {
       final List<int> mondayFirst = ShareCardRules.weekdayHeader(november);

@@ -20,7 +20,10 @@ final class ShareCardRow {
   final bool isQuit;
 }
 
-/// A month, as a picture worth sharing.
+/// What span a card covers.
+enum ShareCardPeriod { month, year }
+
+/// A month or a year, as a picture worth sharing.
 ///
 /// Built from the same logs the app draws everywhere else, so a shared card can never
 /// claim something the app does not believe. Deliberately no streak bragging, no
@@ -56,10 +59,15 @@ abstract final class ShareCardRules {
     required List<Habit> habits,
     required Map<String, Map<Day, DayLog>> logsByHabit,
     required Day month,
+    ShareCardPeriod period = ShareCardPeriod.month,
     int weekStartDay = kDefaultWeekStartDay,
   }) {
     final Day first = Day(month.year, month.month, 1);
     final int daysInMonth = first.endOfMonth.day;
+
+    if (period == ShareCardPeriod.year) {
+      return _buildYear(habits: habits, logsByHabit: logsByHabit, year: month.year);
+    }
 
     final List<ShareCardRow> rows = <ShareCardRow>[];
     for (final Habit habit in habits.take(maximumRows)) {
@@ -81,6 +89,55 @@ abstract final class ShareCardRules {
       year: month.year,
       month: month.month,
       daysInMonth: daysInMonth,
+      rows: rows,
+    );
+  }
+
+  /// A year, as twelve cells per habit.
+  ///
+  /// Each cell is that month's completion rate rather than a single day's: a year of days
+  /// would be 365 cells per habit, which is a spreadsheet, not a card.
+  static ShareCardData _buildYear({
+    required List<Habit> habits,
+    required Map<String, Map<Day, DayLog>> logsByHabit,
+    required int year,
+  }) {
+    final List<ShareCardRow> rows = <ShareCardRow>[];
+    for (final Habit habit in habits.take(maximumRows)) {
+      final Map<Day, DayLog> history =
+          logsByHabit[habit.id] ?? const <Day, DayLog>{};
+      final List<double> months = <double>[];
+      for (int month = 1; month <= 12; month++) {
+        int required = 0;
+        int satisfied = 0;
+        Day cursor = Day(year, month, 1);
+        final Day end = cursor.endOfMonth;
+        while (!cursor.isAfter(end)) {
+          if (cursor.isBefore(habit.startDay)) {
+            cursor = cursor.next;
+            continue;
+          }
+          required++;
+          if (habit.isSatisfiedBy(history[cursor])) {
+            satisfied++;
+          }
+          cursor = cursor.next;
+        }
+        months.add(required == 0 ? 0 : satisfied / required);
+      }
+      rows.add(
+        ShareCardRow(
+          title: habit.title,
+          hue: habit.hue,
+          isQuit: habit.isQuit,
+          intensities: months,
+        ),
+      );
+    }
+    return ShareCardData(
+      year: year,
+      month: 1,
+      daysInMonth: 12,
       rows: rows,
     );
   }
