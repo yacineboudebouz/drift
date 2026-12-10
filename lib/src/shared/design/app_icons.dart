@@ -15,6 +15,12 @@ abstract final class AppIcons {
   /// Create.
   static const IconData add = Icons.add;
 
+  /// A disclosure chevron — the row goes somewhere.
+  static const IconData chevron = Icons.chevron_right_rounded;
+
+  /// Settings.
+  static const IconData settings = Icons.tune_rounded;
+
   /// The completion affordance on a habit row.
   static const IconData check = Icons.check_rounded;
 

@@ -10,11 +10,8 @@ import '../../../shared/widgets/widgets.dart';
 import '../domain/domain.dart';
 import 'completion_controller.dart';
 import '../data/habit_repository_providers.dart';
-import 'archive_provider.dart';
-import 'categories_screen.dart';
-import 'theme_controller.dart';
-import 'archive_screen.dart';
 import 'day_agenda_provider.dart';
+import 'settings_screen.dart';
 import 'habit_detail_screen.dart';
 import 'habit_editor_holder.dart';
 import 'habit_editor_screen.dart';
@@ -36,11 +33,6 @@ class TodayScreen extends ConsumerWidget {
     final AsyncValue<DayAgenda> agenda = ref.watch(dayAgendaProvider);
     final List<HabitDayEntry> visible = ref.watch(visibleEntriesProvider);
     final int dueCount = ref.watch(dueCountProvider);
-    final int archivedCount =
-        ref.watch(archivedHabitsProvider).value?.length ?? 0;
-    final ThemeMode themeMode =
-        ref.watch(themeControllerProvider).value ??
-        ThemeController.defaultMode;
     // The strip shows the selected day's hue; before any habit exists there is
     // no hue to borrow, so it falls back to the first offered hue.
     final double hue = visible.isNotEmpty
@@ -98,26 +90,13 @@ class TodayScreen extends ConsumerWidget {
                 filter: holder.filter,
                 totalCount: agenda.value?.entries.length ?? 0,
                 dueCount: dueCount,
-                archivedCount: archivedCount,
-                appearanceLabel: switch (themeMode) {
-                  ThemeMode.dark => AppStrings.appearanceDark,
-                  ThemeMode.light => AppStrings.appearanceLight,
-                  ThemeMode.system => AppStrings.appearanceSystem,
-                },
-                onCycleAppearance: () =>
-                    ref.read(themeControllerProvider.notifier).cycle(),
-                onCategories: () => Navigator.of(context).push(
+                onSettings: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => const CategoriesScreen(),
+                    builder: (_) => const SettingsScreen(),
                   ),
                 ),
                 onFilter: (HabitFilter filter) =>
                     ref.read(todayHolderProvider.notifier).setFilter(filter),
-                onArchive: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const ArchiveScreen(),
-                  ),
-                ),
               ),
               const SizedBox(height: AppSpacing.md),
               Expanded(
@@ -326,12 +305,8 @@ class TodayFilterRow extends StatelessWidget {
     required this.filter,
     required this.totalCount,
     required this.dueCount,
-    required this.archivedCount,
-    required this.appearanceLabel,
     required this.onFilter,
-    required this.onArchive,
-    required this.onCycleAppearance,
-    required this.onCategories,
+    required this.onSettings,
   });
 
   final HabitFilter filter;
@@ -339,13 +314,9 @@ class TodayFilterRow extends StatelessWidget {
   final int dueCount;
 
   /// Zero hides the archive entry: a door to an empty room is clutter.
-  final int archivedCount;
 
-  final String appearanceLabel;
   final ValueChanged<HabitFilter> onFilter;
-  final VoidCallback onArchive;
-  final VoidCallback onCycleAppearance;
-  final VoidCallback onCategories;
+  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -366,23 +337,10 @@ class TodayFilterRow extends StatelessWidget {
         ),
         const Spacer(),
         AppIconAction(
-          icon: AppIcons.categories,
-          label: AppStrings.categories,
-          onPressed: onCategories,
+          icon: AppIcons.settings,
+          label: AppStrings.settings,
+          onPressed: onSettings,
         ),
-        AppIconAction(
-          icon: AppIcons.appearance,
-          label: appearanceLabel,
-          onPressed: onCycleAppearance,
-        ),
-        if (archivedCount > 0) ...<Widget>[
-          const SizedBox(width: AppSpacing.xs),
-          AppPill(
-            label: AppStrings.archive,
-            trailingCount: archivedCount,
-            onTap: onArchive,
-          ),
-        ],
       ],
     );
   }

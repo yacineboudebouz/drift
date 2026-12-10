@@ -129,7 +129,6 @@ abstract final class AppStrings {
   static const String appearanceDark = 'Dark';
   static const String appearanceLight = 'Light';
   static const String appearanceSystem = 'System';
-  static const String restore = 'Restore';
   static const String archiveEmpty = 'Nothing archived';
   static const String archiveEmptyBody =
       'Archived habits keep their history and can come back at any time.';
@@ -142,6 +141,22 @@ abstract final class AppStrings {
   static const String milestones = 'Milestones';
   static const String notes = 'Notes';
   static const String categories = 'Categories';
+  static const String settings = 'Settings';
+  static const String backup = 'Backup';
+  static const String backupBody =
+      'Backups are files on this device. Nothing is uploaded anywhere.';
+  static const String backupNow = 'Back up now';
+  static const String restore = 'Restore';
+  static const String backupSubject = 'Drift backup';
+  static const String backupNothing = 'Nothing to back up yet.';
+  static const String backupNone = 'No backups found on this device.';
+  static const String restoreTitle = 'Restore from a backup?';
+  static const String restoreBody =
+      'This replaces everything on this device with the newest backup. Anything '
+      'recorded since it was made is lost.';
+  static const String restoreDone = 'Restored.';
+  static String backupMade(String file) => 'Saved $file';
+  static String backupFailed(String reason) => 'Could not finish: $reason';
   static const String categoryNone = 'None';
   static const String categoryNew = 'New category';
   static const String categoryNameHint = 'Name';
