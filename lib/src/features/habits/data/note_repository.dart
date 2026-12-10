@@ -120,6 +120,42 @@ final class NoteRepository {
     return id;
   }
 
+  /// Adds a photo note pointing at [relativeMediaPath].
+  Future<String?> addPhoto({
+    required String habitId,
+    required Day day,
+    required String relativeMediaPath,
+    String? caption,
+    DateTime? now,
+  }) async {
+    final String id = _uuid.v4();
+    final DateTime stamp = now ?? DateTime.now();
+    await _db
+        .into(_db.notes)
+        .insert(
+          noteToCompanion(
+            Note(
+              id: id,
+              habitId: habitId,
+              day: day,
+              kind: NoteKind.photo,
+              createdAt: stamp,
+              body: (caption ?? '').trim().isEmpty ? null : caption!.trim(),
+              mediaPath: relativeMediaPath,
+            ),
+          ),
+        );
+    return id;
+  }
+
+  /// The media path of a note, so the file can be deleted with it.
+  Future<String?> mediaPathOf(String id) async {
+    final $NotesTable table = _db.notes;
+    final query = _db.select(table)..where((t) => t.id.equals(id));
+    final NoteRow? row = await query.getSingleOrNull();
+    return row?.mediaPath;
+  }
+
   Future<void> delete(String id) async {
     final $NotesTable table = _db.notes;
     final query = _db.delete(table)..where((t) => t.id.equals(id));

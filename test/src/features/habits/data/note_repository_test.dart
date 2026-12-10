@@ -133,6 +133,66 @@ void main() {
     });
   });
 
+  group('photo notes', () {
+    test('stores a photo note with its media path', () async {
+      final String? id = await notes.addPhoto(
+        habitId: 'h1',
+        day: today,
+        relativeMediaPath: 'media/abc.jpg',
+      );
+      expect(id, isNotNull);
+
+      final Note stored = (await notes.watchRecent(habitId: 'h1').first).single;
+      expect(stored.kind, NoteKind.photo);
+      expect(stored.mediaPath, 'media/abc.jpg');
+      expect(stored.isText, isFalse);
+    });
+
+    test('a caption is optional and trimmed', () async {
+      await notes.addPhoto(
+        habitId: 'h1',
+        day: today,
+        relativeMediaPath: 'media/a.jpg',
+        caption: '   ',
+        // Explicit timestamps: two notes written in the same millisecond would
+        // otherwise tie, and "newest first" would be arbitrary.
+        now: DateTime(2026, 12, 10, 8),
+      );
+      expect(
+        (await notes.watchRecent(habitId: 'h1').first).single.body,
+        isNull,
+      );
+
+      await notes.addPhoto(
+        habitId: 'h1',
+        day: today,
+        relativeMediaPath: 'media/b.jpg',
+        caption: '  sun out  ',
+        now: DateTime(2026, 12, 10, 9),
+      );
+      final List<Note> all = await notes.watchRecent(habitId: 'h1').first;
+      expect(all.first.body, 'sun out');
+    });
+
+    test('the media path can be found before deleting the note', () async {
+      final String id = (await notes.addPhoto(
+        habitId: 'h1',
+        day: today,
+        relativeMediaPath: 'media/gone.jpg',
+      ))!;
+      expect(await notes.mediaPathOf(id), 'media/gone.jpg');
+    });
+
+    test('a text note has no media path', () async {
+      final String id = (await notes.addText(
+        habitId: 'h1',
+        day: today,
+        body: 'words',
+      ))!;
+      expect(await notes.mediaPathOf(id), isNull);
+    });
+  });
+
   group('delete', () {
     test('removes the note and the stream notices', () async {
       final String id = (await notes.addText(

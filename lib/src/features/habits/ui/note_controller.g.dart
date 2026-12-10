@@ -48,7 +48,7 @@ final class NoteControllerProvider
   NoteController create() => NoteController();
 }
 
-String _$noteControllerHash() => r'999a50193eba2c8ebef8b8382b06d4e14251c1d0';
+String _$noteControllerHash() => r'0c44eb9486526162b45eb99e2d197c31e39e012d';
 
 /// Writes and removes notes.
 ///

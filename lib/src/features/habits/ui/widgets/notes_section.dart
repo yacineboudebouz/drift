@@ -1,3 +1,5 @@
+import 'dart:io' show File;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +8,7 @@ import '../../../../shared/content/app_strings.dart';
 import '../../../../shared/design/design.dart';
 import '../../../../shared/widgets/app_surface.dart';
 import '../../../../shared/widgets/app_text_action.dart';
+import '../../data/media_providers.dart';
 import '../../data/note_providers.dart';
 import '../../domain/domain.dart';
 import '../note_controller.dart';
@@ -117,6 +120,14 @@ class _NotesSectionState extends ConsumerState<NotesSection> {
               label: AppStrings.noteAdd,
               onPressed: isBusy ? null : _add,
             ),
+            AppTextAction(
+              label: AppStrings.noteAddPhoto,
+              onPressed: isBusy
+                  ? null
+                  : () => ref
+                        .read(noteControllerProvider.notifier)
+                        .addPhoto(habitId: widget.habitId, day: widget.day),
+            ),
           ],
         ),
         if (hasFailed) ...<Widget>[
@@ -163,6 +174,37 @@ class _NotesSectionState extends ConsumerState<NotesSection> {
   }
 }
 
+/// A photo note's image, resolved from its stored relative path.
+class NotePhoto extends ConsumerWidget {
+  const NotePhoto({super.key, required this.relativePath});
+
+  final String relativePath;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return FutureBuilder<File>(
+      future: ref.read(mediaStoreProvider).resolve(relativePath),
+      builder: (BuildContext context, AsyncSnapshot<File> snapshot) {
+        final File? file = snapshot.data;
+        if (file == null) {
+          return const SizedBox(height: 80);
+        }
+        return ClipRRect(
+          borderRadius: AppRadii.mdAll,
+          child: Image.file(
+            file,
+            height: 160,
+            fit: BoxFit.cover,
+            // Full-size images decoded for a thumbnail is a real cost on a list.
+            cacheHeight: 320,
+            errorBuilder: (_, _, _) => const SizedBox(height: 80),
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// One note: what was written, and when.
 class NoteTile extends StatelessWidget {
   const NoteTile({super.key, required this.note, required this.onDelete});
@@ -190,7 +232,13 @@ class NoteTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(note.body ?? '', style: text.bodyMedium),
+                if (note.kind == NoteKind.photo && note.mediaPath != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: NotePhoto(relativePath: note.mediaPath!),
+                  ),
+                if ((note.body ?? '').isNotEmpty)
+                  Text(note.body!, style: text.bodyMedium),
                 const SizedBox(height: AppSpacing.xxs),
                 Text(
                   '${AppDates.ordinal(note.day.day)} '
