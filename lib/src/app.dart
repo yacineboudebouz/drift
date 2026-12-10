@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'features/habits/ui/reminder_sync.dart';
 import 'features/habits/ui/theme_controller.dart';
+import 'features/habits/ui/widget_sync.dart';
 import 'features/habits/ui/today_screen.dart';
 import 'shared/content/app_strings.dart';
 import 'shared/design/design.dart';
@@ -35,7 +36,9 @@ class DriftApp extends ConsumerWidget {
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
       scrollBehavior: const AppScrollBehavior(),
-      home: const ReminderSync(child: TodayScreen()),
+      home: const ReminderSync(
+        child: WidgetSync(child: TodayScreen()),
+      ),
     );
   }
 }

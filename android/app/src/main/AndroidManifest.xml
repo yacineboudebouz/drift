@@ -12,6 +12,19 @@
         android:label="drift"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- Today's habits on the home screen. Data comes from the Dart side via
+             home_widget, so the widget cannot disagree with the list. -->
+        <receiver
+            android:exported="false"
+            android:name=".HabitWidgetProvider">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/habit_widget_info" />
+        </receiver>
+
         <!-- Delivers a scheduled notification when its alarm fires. -->
         <receiver
             android:exported="false"
