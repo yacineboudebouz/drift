@@ -149,7 +149,7 @@ class DetailSlivers extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
               style: text.titleLarge,
             ),
-            background: DetailHero(hue: habit.hue),
+            background: DetailHero(hue: habit.hue, iconIndex: habit.iconIndex),
           ),
         ),
         SliverPadding(
@@ -269,9 +269,10 @@ class DetailSlivers extends ConsumerWidget {
 /// the colour *is* the identity, and a second decoration would fight the title
 /// that sits on top of it.
 class DetailHero extends StatelessWidget {
-  const DetailHero({super.key, required this.hue});
+  const DetailHero({super.key, required this.hue, required this.iconIndex});
 
   final double hue;
+  final int iconIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -305,6 +306,16 @@ class DetailHero extends StatelessWidget {
               shape: BoxShape.circle,
               color: accent.withValues(alpha: 0.10),
             ),
+          ),
+        ),
+        // The habit's glyph, large and quiet behind the title.
+        Positioned(
+          right: AppSpacing.lg,
+          top: 64,
+          child: Icon(
+            AppHabitIcons.at(iconIndex),
+            size: 44,
+            color: accent.withValues(alpha: 0.55),
           ),
         ),
       ],

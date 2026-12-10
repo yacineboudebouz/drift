@@ -20,7 +20,7 @@ CategoriesCompanion categoryToCompanion(Category category) =>
       id: Value<String>(category.id),
       name: Value<String>(category.name),
       hue: Value<double>(category.hue),
-      sortIndex: Value<int>(category.sortIndex),
+        sortIndex: Value<int>(category.sortIndex),
     );
 
 /// Categories, and the one rule that makes deleting them safe.
@@ -72,7 +72,7 @@ final class CategoryRepository {
               id: id,
               name: trimmed,
               hue: hue,
-              sortIndex: existing.length,
+                        sortIndex: existing.length,
             ),
           ),
         );

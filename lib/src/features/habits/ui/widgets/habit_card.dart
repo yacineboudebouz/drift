@@ -71,6 +71,16 @@ class HabitCard extends ConsumerWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: <Widget>[
+                    // The icon is why the habit is recognisable in a list of
+                    // thirty: colour files it, the glyph identifies it.
+                    SizedBox(
+                      width: 26,
+                      child: Icon(
+                        AppHabitIcons.at(entry.habit.iconIndex),
+                        size: AppSizes.iconMd,
+                        color: ramp.accent,
+                      ),
+                    ),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

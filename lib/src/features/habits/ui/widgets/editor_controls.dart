@@ -492,3 +492,67 @@ class ChoiceGrid extends StatelessWidget {
     );
   }
 }
+
+/// The icon picker.
+///
+/// A wrapped grid rather than a scrolling row: with two dozen glyphs, seeing them all at
+/// once is the difference between choosing an icon and hunting for one.
+class IconPicker extends StatelessWidget {
+  const IconPicker({
+    super.key,
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+
+    return Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.sm,
+      children: <Widget>[
+        for (int index = 0; index < AppHabitIcons.count; index++)
+          Semantics(
+            button: true,
+            selected: index == selectedIndex,
+            label: 'Icon ${index + 1}',
+            excludeSemantics: true,
+            child: GestureDetector(
+              onTap: () => onSelected(index),
+              behavior: HitTestBehavior.opaque,
+              child: AnimatedContainer(
+                duration: AppMotion.effective(context, AppDurations.fast),
+                curve: AppCurves.enter,
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: index == selectedIndex
+                      ? palette.onSurface
+                      : palette.surfaceSunken,
+                  borderRadius: AppRadii.smAll,
+                  border: Border.all(
+                    color: index == selectedIndex
+                        ? palette.onSurface
+                        : palette.border,
+                    width: AppSizes.hairline,
+                  ),
+                ),
+                child: Icon(
+                  AppHabitIcons.at(index),
+                  size: AppSizes.iconMd,
+                  color: index == selectedIndex
+                      ? palette.background
+                      : palette.onSurfaceMuted,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

@@ -15,6 +15,7 @@ final class HabitEditorState {
     this.title = '',
     this.description = '',
     this.hue = 224,
+    this.iconIndex = 0,
     this.type = HabitType.build,
     this.tracking = TrackingType.tick,
     this.schedule = const EverydaySchedule(),
@@ -44,6 +45,9 @@ final class HabitEditorState {
 
   /// Hue in degrees. The colour ramp is derived from it at paint time.
   final double hue;
+
+  /// Index into [AppHabitIcons.all]. Append-only, so a stored index keeps its glyph.
+  final int iconIndex;
 
   final HabitType type;
   final TrackingType tracking;
@@ -80,6 +84,7 @@ final class HabitEditorState {
     String? title,
     String? description,
     double? hue,
+    int? iconIndex,
     HabitType? type,
     TrackingType? tracking,
     HabitSchedule? schedule,
@@ -99,6 +104,7 @@ final class HabitEditorState {
     title: title ?? this.title,
     description: description ?? this.description,
     hue: hue ?? this.hue,
+    iconIndex: iconIndex ?? this.iconIndex,
     type: type ?? this.type,
     tracking: tracking ?? this.tracking,
     schedule: schedule ?? this.schedule,
@@ -174,6 +180,7 @@ final class HabitEditorState {
     tracking: tracking,
     schedule: schedule,
     hue: hue,
+    iconIndex: iconIndex,
     startDay: startDay,
     countGoal: tracking == TrackingType.count ? countGoal : null,
     countUnit: tracking == TrackingType.count ? countUnit.trim() : '',

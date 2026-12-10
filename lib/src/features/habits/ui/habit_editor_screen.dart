@@ -116,6 +116,14 @@ class _HabitEditorScreenState extends ConsumerState<HabitEditorScreen> {
                   ),
                   const SizedBox(height: AppSpacing.xl),
                   EditorSection(
+                    label: AppStrings.sectionIcon,
+                    child: IconPicker(
+                      selectedIndex: form.iconIndex,
+                      onSelected: holder.setIconIndex,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  EditorSection(
                     label: AppStrings.sectionType,
                     hint: form.type == HabitType.build
                         ? AppStrings.typeBuildHint

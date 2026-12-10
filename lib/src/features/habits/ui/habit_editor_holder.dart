@@ -40,6 +40,7 @@ class HabitEditorHolder extends _$HabitEditorHolder {
       title: habit.title,
       description: habit.description,
       hue: habit.hue,
+      iconIndex: habit.iconIndex,
       type: habit.type,
       tracking: habit.tracking,
       schedule: habit.schedule,
@@ -77,6 +78,8 @@ class HabitEditorHolder extends _$HabitEditorHolder {
       state = state.copyWith(description: value);
 
   void setHue(double hue) => state = state.copyWith(hue: hue);
+
+  void setIconIndex(int index) => state = state.copyWith(iconIndex: index);
 
   void setType(HabitType type) {
     if (type == state.type) {

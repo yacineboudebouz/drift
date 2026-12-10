@@ -6,6 +6,7 @@
 library;
 
 export 'app_habit_color.dart';
+export 'app_habit_icons.dart';
 export 'app_icons.dart';
 export 'app_motion.dart';
 export 'app_palette.dart';

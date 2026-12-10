@@ -55,6 +55,7 @@ abstract final class AppStrings {
   static const String fieldDescription = 'Description';
   static const String fieldOptional = 'Optional';
   static const String sectionColour = 'Colour';
+  static const String sectionIcon = 'Icon';
   static const String sectionType = 'Type';
   static const String sectionFrequency = 'How often';
   static const String sectionTracking = 'How you track it';
