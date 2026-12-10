@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../shared/content/app_strings.dart';
 import '../../../shared/design/design.dart';
 import '../../../shared/widgets/app_surface.dart';
+import '../data/note_providers.dart';
 import '../domain/domain.dart';
 import 'habit_detail_provider.dart';
 import 'widgets/milestone_timeline.dart';
@@ -58,21 +59,25 @@ class AchievementsScreen extends ConsumerWidget {
   }
 }
 
-class AchievementsBody extends StatelessWidget {
+class AchievementsBody extends ConsumerWidget {
   const AchievementsBody({super.key, required this.entry});
 
   final HabitDayEntry entry;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppPalette palette = context.palette;
     final TextTheme text = Theme.of(context).textTheme;
     final Color accent = context.habitRampFor(entry.habit.hue).accent;
 
+    final List<Note> notes =
+        ref.watch(recentNotesProvider(entry.habit.id)).value ??
+        const <Note>[];
     final List<Milestone> milestones = MilestoneRules.build(
       habit: entry.habit,
       history: entry.history,
       today: entry.day,
+      notes: notes,
     );
     final List<TimelineRow> rows = groupMilestones(milestones);
     final int earned = AchievementRules.unlockedBy(entry.streak.best).length;

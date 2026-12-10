@@ -98,6 +98,9 @@ class MilestoneTile extends StatelessWidget {
       MilestoneKind.comeback => AppIcons.comeback,
       MilestoneKind.slip => AppIcons.slip,
       MilestoneKind.perfectMonth => AppIcons.perfectMonth,
+      MilestoneKind.noteText => AppIcons.noteSend,
+      MilestoneKind.notePhoto => AppIcons.notePhoto,
+      MilestoneKind.noteVoice => AppIcons.noteVoice,
     };
     final String title = switch (milestone.kind) {
       MilestoneKind.started => AppStrings.milestoneStarted,
@@ -107,6 +110,9 @@ class MilestoneTile extends StatelessWidget {
       MilestoneKind.comeback => AppStrings.milestoneComeback(milestone.value),
       MilestoneKind.slip => AppStrings.milestoneSlip,
       MilestoneKind.perfectMonth => AppStrings.milestonePerfectMonth,
+      MilestoneKind.noteText => AppStrings.milestoneNote,
+      MilestoneKind.notePhoto => AppStrings.milestonePhoto,
+      MilestoneKind.noteVoice => AppStrings.milestoneVoice,
     };
 
     return Stack(

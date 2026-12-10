@@ -1,6 +1,7 @@
 import '../../../shared/models/day.dart';
 import 'achievement.dart';
 import 'habit.dart';
+import 'note.dart';
 import 'schedule_rules.dart';
 
 /// Something worth remembering.
@@ -19,6 +20,15 @@ enum MilestoneKind {
 
   /// A month in which every required day was satisfied.
   perfectMonth,
+
+  /// Something written about the habit.
+  noteText,
+
+  /// A photo attached.
+  notePhoto,
+
+  /// A voice note recorded.
+  noteVoice,
 }
 
 /// One entry in a habit's story.
@@ -57,6 +67,7 @@ abstract final class MilestoneRules {
     required Map<Day, DayLog> history,
     required Day today,
     int limit = 40,
+    List<Note> notes = const <Note>[],
   }) {
     if (today.isBefore(habit.startDay)) {
       return const <Milestone>[];
@@ -64,6 +75,19 @@ abstract final class MilestoneRules {
 
     final List<Milestone> found = <Milestone>[
       Milestone(day: habit.startDay, kind: MilestoneKind.started, value: 1),
+      // Writing about a habit is part of the habit. These come from the notes themselves
+      // rather than a second event log, for the same reason everything else here is
+      // derived: a store cannot disagree with the data it describes.
+      for (final Note note in notes)
+        Milestone(
+          day: note.day,
+          kind: switch (note.kind) {
+            NoteKind.text => MilestoneKind.noteText,
+            NoteKind.photo => MilestoneKind.notePhoto,
+            NoteKind.audio => MilestoneKind.noteVoice,
+          },
+          value: 1,
+        ),
     ];
 
     int run = 0;

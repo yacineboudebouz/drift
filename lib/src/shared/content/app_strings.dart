@@ -233,6 +233,9 @@ abstract final class AppStrings {
       'Milestones appear here as your streaks grow.';
   static const String milestoneStarted = 'Started tracking';
   static const String milestoneSlip = 'Slipped';
+  static const String milestoneNote = 'Wrote a note';
+  static const String milestonePhoto = 'Added a photo';
+  static const String milestoneVoice = 'Recorded a voice note';
   static const String milestonePerfectMonth = 'A perfect month';
   static String milestoneStreak(int days) =>
       days == 1 ? '1 day streak unlocked' : '$days day streak unlocked';

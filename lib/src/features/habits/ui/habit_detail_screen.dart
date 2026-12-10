@@ -13,6 +13,7 @@ import '../../../shared/widgets/app_surface.dart';
 import '../../../shared/widgets/app_text_action.dart';
 import '../data/habit_repository.dart';
 import '../data/habit_repository_providers.dart';
+import '../data/note_providers.dart';
 import '../domain/domain.dart';
 import 'completion_controller.dart';
 import 'habit_detail_provider.dart';
@@ -74,10 +75,13 @@ class DetailSlivers extends ConsumerWidget {
       completionControllerProvider(habit.id).notifier,
     );
 
+    final List<Note> notes =
+        ref.watch(recentNotesProvider(habit.id)).value ?? const <Note>[];
     final List<Milestone> milestones = MilestoneRules.build(
       habit: habit,
       history: entry.history,
       today: entry.day,
+      notes: notes,
     );
     final List<TimelineRow> rows = groupMilestones(milestones);
 

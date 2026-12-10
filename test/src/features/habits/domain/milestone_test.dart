@@ -177,6 +177,72 @@ void main() {
     });
   });
 
+  group('notes', () {
+    Note aNote({required NoteKind kind, required Day day}) => Note(
+      id: 'n-${kind.name}-$day',
+      habitId: 'h1',
+      day: day,
+      kind: kind,
+      createdAt: DateTime(2026, 12, 10),
+      body: kind == NoteKind.text ? 'words' : null,
+      mediaPath: kind == NoteKind.text ? null : 'media/file',
+    );
+
+    test('each kind of note becomes its own milestone', () {
+      final List<Milestone> found = MilestoneRules.build(
+        habit: aHabit(startDay: const Day(2026, 12, 1)),
+        history: const <Day, DayLog>{},
+        today: today,
+        notes: <Note>[
+          aNote(kind: NoteKind.text, day: const Day(2026, 12, 4)),
+          aNote(kind: NoteKind.photo, day: const Day(2026, 12, 5)),
+          aNote(kind: NoteKind.audio, day: const Day(2026, 12, 6)),
+        ],
+      );
+      expect(
+        found.where((Milestone m) => m.kind == MilestoneKind.noteText),
+        hasLength(1),
+      );
+      expect(
+        found.where((Milestone m) => m.kind == MilestoneKind.notePhoto),
+        hasLength(1),
+      );
+      expect(
+        found.where((Milestone m) => m.kind == MilestoneKind.noteVoice),
+        hasLength(1),
+      );
+    });
+
+    test('a note is filed on the day it belongs to', () {
+      final List<Milestone> found = MilestoneRules.build(
+        habit: aHabit(startDay: const Day(2026, 12, 1)),
+        history: const <Day, DayLog>{},
+        today: today,
+        notes: <Note>[aNote(kind: NoteKind.text, day: const Day(2026, 12, 4))],
+      );
+      final Milestone note = found.firstWhere(
+        (Milestone m) => m.kind == MilestoneKind.noteText,
+      );
+      expect(note.day, const Day(2026, 12, 4));
+    });
+
+    test('no notes means no note milestones', () {
+      final List<Milestone> found = build(
+        habit: aHabit(startDay: const Day(2026, 12, 1)),
+        history: const <Day, DayLog>{},
+      );
+      expect(
+        found.where(
+          (Milestone m) =>
+              m.kind == MilestoneKind.noteText ||
+              m.kind == MilestoneKind.notePhoto ||
+              m.kind == MilestoneKind.noteVoice,
+        ),
+        isEmpty,
+      );
+    });
+  });
+
   group('ordering and limits', () {
     test('newest first', () {
       final List<Milestone> found = build(
