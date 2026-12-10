@@ -15,6 +15,7 @@ import '../../../shared/widgets/app_text_action.dart';
 import 'archive_provider.dart';
 import 'archive_screen.dart';
 import 'categories_screen.dart';
+import 'share_card_screen.dart';
 import 'theme_controller.dart';
 
 /// The place for the things you change rarely.
@@ -156,6 +157,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => const ArchiveScreen(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  SettingsRow(
+                    label: AppStrings.shareCard,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ShareCardScreen(),
                       ),
                     ),
                   ),

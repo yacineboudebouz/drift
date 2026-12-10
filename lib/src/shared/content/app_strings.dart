@@ -142,6 +142,13 @@ abstract final class AppStrings {
   static const String notes = 'Notes';
   static const String categories = 'Categories';
   static const String settings = 'Settings';
+  static const String shareCard = 'Share a card';
+  static const String shareCardBody =
+      'A picture of this month. Nothing leaves the device until you share it.';
+  static const String shareCardEmpty =
+      'Nothing recorded this month yet, so the card would be blank.';
+  static const String share = 'Share';
+  static const String shareFailed = 'Could not make the image.';
   static const String backup = 'Backup';
   static const String backupBody =
       'Backups are files on this device. Nothing is uploaded anywhere.';
