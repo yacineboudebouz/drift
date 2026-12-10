@@ -216,6 +216,13 @@ abstract final class AppStrings {
   static const String noteAdd = 'Add';
   static const String noteAddPhoto = 'Photo';
   static const String noteAddVoice = 'Voice';
+  static const String newNote = 'New note';
+  static const String noteHintLong =
+      'What happened? How did it feel? Anything worth remembering.';
+  static const String voiceRecording = 'Listening';
+  static const String voiceDone = 'Use this recording';
+  static const String voiceUnavailable =
+      'The microphone is not available. Check the permission in system settings.';
   static const String noteStop = 'Stop';
   static const String notePlay = 'Play';
   static const String notePlaying = 'Playing';

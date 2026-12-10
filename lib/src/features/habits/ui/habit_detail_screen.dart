@@ -210,7 +210,12 @@ class DetailSlivers extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                NotesSection(habitId: habit.id, day: entry.day),
+                NotesSection(
+                  habitId: habit.id,
+                  habitTitle: habit.title,
+                  day: entry.day,
+                  hue: habit.hue,
+                ),
               ],
             ),
           ),

@@ -24,13 +24,24 @@ enum VoiceNotePhase { idle, recording }
 @riverpod
 class VoiceNoteController extends _$VoiceNoteController {
   AudioRecorder? _recorder;
+  StreamSubscription<Amplitude>? _amplitudeSubscription;
+
+  /// Normalised input level, 0–1, while recording.
+  ///
+  /// A broadcast stream so the recorder screen can draw a meter without the controller
+  /// knowing what a meter is. The dB value from the platform is negative (0 at clipping,
+  /// around -50 at silence), which is useless to a painter.
+  final StreamController<double> _levels = StreamController<double>.broadcast();
+  Stream<double> get levelStream => _levels.stream;
   DateTime? _startedAt;
   String? _pendingRelative;
 
   @override
   VoiceNotePhase build() {
     ref.onDispose(() {
+      unawaited(_amplitudeSubscription?.cancel());
       unawaited(_recorder?.dispose());
+      unawaited(_levels.close());
     });
     return VoiceNotePhase.idle;
   }
@@ -53,6 +64,16 @@ class VoiceNoteController extends _$VoiceNoteController {
 
     _pendingRelative = relative;
     _startedAt = DateTime.now();
+
+    _amplitudeSubscription = recorder
+        .onAmplitudeChanged(const Duration(milliseconds: 90))
+        .listen((Amplitude value) {
+          // -50 dB → 0, 0 dB → 1, clamped: the floor varies by device.
+          final double level = ((value.current + 50) / 50).clamp(0.0, 1.0);
+          if (!_levels.isClosed) {
+            _levels.add(level);
+          }
+        });
     state = VoiceNotePhase.recording;
     return true;
   }
@@ -65,6 +86,8 @@ class VoiceNoteController extends _$VoiceNoteController {
     if (state != VoiceNotePhase.recording) {
       return false;
     }
+    await _amplitudeSubscription?.cancel();
+    _amplitudeSubscription = null;
     final String? path = await _recorder?.stop();
     final String? relative = _pendingRelative;
     final DateTime? started = _startedAt;
@@ -101,6 +124,8 @@ class VoiceNoteController extends _$VoiceNoteController {
     if (state != VoiceNotePhase.recording) {
       return;
     }
+    await _amplitudeSubscription?.cancel();
+    _amplitudeSubscription = null;
     await _recorder?.stop();
     final String? relative = _pendingRelative;
     _pendingRelative = null;

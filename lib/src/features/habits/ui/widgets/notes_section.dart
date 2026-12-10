@@ -6,14 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/content/app_dates.dart';
 import '../../../../shared/content/app_strings.dart';
 import '../../../../shared/design/design.dart';
-import '../../../../shared/widgets/app_icon_action.dart';
 import '../../../../shared/widgets/app_surface.dart';
 import '../../../../shared/widgets/app_text_action.dart';
 import '../../data/media_providers.dart';
 import '../../data/note_providers.dart';
 import '../../domain/domain.dart';
+import '../note_composer_screen.dart';
 import '../note_controller.dart';
-import '../voice_note_controller.dart';
 import 'voice_note_player.dart';
 
 /// Write something about a habit, and read what you wrote.
@@ -25,10 +24,14 @@ class NotesSection extends ConsumerStatefulWidget {
   const NotesSection({
     super.key,
     required this.habitId,
+    required this.habitTitle,
     required this.day,
+    required this.hue,
   });
 
   final String habitId;
+  final String habitTitle;
+  final double hue;
 
   /// The day a new note is filed under — the day being viewed.
   final Day day;
@@ -38,47 +41,6 @@ class NotesSection extends ConsumerStatefulWidget {
 }
 
 class _NotesSectionState extends ConsumerState<NotesSection> {
-  late final TextEditingController _field = TextEditingController();
-  final FocusNode _focus = FocusNode();
-
-  @override
-  void dispose() {
-    _field.dispose();
-    _focus.dispose();
-    super.dispose();
-  }
-
-  Future<void> _add() async {
-    final String body = _field.text;
-    if (body.trim().isEmpty) {
-      return;
-    }
-    final bool added = await ref
-        .read(noteControllerProvider.notifier)
-        .addText(habitId: widget.habitId, day: widget.day, body: body);
-    if (!mounted || !added) {
-      return;
-    }
-    _field.clear();
-    // Stay in the field: the second thought is the common case.
-    _focus.requestFocus();
-  }
-
-  /// One control, two meanings: start recording, or stop and file it.
-  Future<void> _voice(VoiceNotePhase phase) async {
-    final VoiceNoteController controller = ref.read(
-      voiceNoteControllerProvider.notifier,
-    );
-    if (phase == VoiceNotePhase.recording) {
-      await controller.stopRecordingAndSave(
-        habitId: widget.habitId,
-        day: widget.day,
-      );
-      return;
-    }
-    await controller.startRecording();
-  }
-
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
@@ -86,82 +48,16 @@ class _NotesSectionState extends ConsumerState<NotesSection> {
     final AsyncValue<List<Note>> notes = ref.watch(
       recentNotesProvider(widget.habitId),
     );
-    final bool isBusy = ref.watch(noteControllerProvider).isLoading;
     final bool hasFailed = ref.watch(noteControllerProvider).hasError;
-    final VoiceNotePhase phase = ref.watch(voiceNoteControllerProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: TextField(
-                controller: _field,
-                focusNode: _focus,
-                minLines: 1,
-                maxLines: 4,
-                textCapitalization: TextCapitalization.sentences,
-                style: text.bodyMedium,
-                cursorColor: palette.onSurface,
-                onSubmitted: (_) => _add(),
-                decoration: InputDecoration(
-                  hintText: AppStrings.noteHint,
-                  hintStyle: text.bodyMedium?.copyWith(
-                    color: palette.onSurfaceMuted,
-                  ),
-                  filled: true,
-                  fillColor: palette.surfaceSunken,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.md,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: AppRadii.mdAll,
-                    borderSide: BorderSide(color: palette.border),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: AppRadii.mdAll,
-                    borderSide: BorderSide(color: palette.border),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: AppRadii.mdAll,
-                    borderSide: BorderSide(
-                      color: palette.onSurface,
-                      width: AppSizes.borderStrong,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            // Icons, not words: three verb labels beside a field read as three
-            // competing actions. A glyph per verb is what every chat app does, and it
-            // gives the field its space back.
-            AppIconAction(
-              icon: AppIcons.noteSend,
-              label: AppStrings.noteAdd,
-              onPressed: isBusy ? null : _add,
-            ),
-            AppIconAction(
-              icon: AppIcons.notePhoto,
-              label: AppStrings.noteAddPhoto,
-              onPressed: isBusy
-                  ? null
-                  : () => ref
-                        .read(noteControllerProvider.notifier)
-                        .addPhoto(habitId: widget.habitId, day: widget.day),
-            ),
-            AppIconAction(
-              icon: phase == VoiceNotePhase.recording
-                  ? AppIcons.noteStop
-                  : AppIcons.noteVoice,
-              label: phase == VoiceNotePhase.recording
-                  ? AppStrings.noteStop
-                  : AppStrings.noteAddVoice,
-              onPressed: () => _voice(phase),
-            ),
-          ],
+        // Composing is its own screen now: a form field wedged under the action row gave
+        // a paragraph of thought four lines of room.
+        AppTextAction(
+          label: AppStrings.newNote,
+          onPressed: () => _compose(context),
         ),
         if (hasFailed) ...<Widget>[
           const SizedBox(height: AppSpacing.sm),
@@ -184,9 +80,7 @@ class _NotesSectionState extends ConsumerState<NotesSection> {
                     children: <Widget>[
                       for (final Note note in list)
                         Padding(
-                          padding: const EdgeInsets.only(
-                            bottom: AppSpacing.sm,
-                          ),
+                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                           child: NoteTile(
                             note: note,
                             onDelete: () => ref
@@ -203,6 +97,20 @@ class _NotesSectionState extends ConsumerState<NotesSection> {
           _ => const SizedBox(height: AppSizes.tapTarget),
         },
       ],
+    );
+  }
+
+  /// Writing happens on its own screen; this list only shows what was written.
+  Future<void> _compose(BuildContext context) async {
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => NoteComposerScreen(
+          habitId: widget.habitId,
+          habitTitle: widget.habitTitle,
+          day: widget.day,
+          hue: widget.hue,
+        ),
+      ),
     );
   }
 }
