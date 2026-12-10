@@ -11,6 +11,7 @@ import '../domain/domain.dart';
 import 'completion_controller.dart';
 import '../data/habit_repository_providers.dart';
 import 'archive_provider.dart';
+import 'categories_screen.dart';
 import 'theme_controller.dart';
 import 'archive_screen.dart';
 import 'day_agenda_provider.dart';
@@ -105,6 +106,11 @@ class TodayScreen extends ConsumerWidget {
                 },
                 onCycleAppearance: () =>
                     ref.read(themeControllerProvider.notifier).cycle(),
+                onCategories: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const CategoriesScreen(),
+                  ),
+                ),
                 onFilter: (HabitFilter filter) =>
                     ref.read(todayHolderProvider.notifier).setFilter(filter),
                 onArchive: () => Navigator.of(context).push(
@@ -325,6 +331,7 @@ class TodayFilterRow extends StatelessWidget {
     required this.onFilter,
     required this.onArchive,
     required this.onCycleAppearance,
+    required this.onCategories,
   });
 
   final HabitFilter filter;
@@ -338,6 +345,7 @@ class TodayFilterRow extends StatelessWidget {
   final ValueChanged<HabitFilter> onFilter;
   final VoidCallback onArchive;
   final VoidCallback onCycleAppearance;
+  final VoidCallback onCategories;
 
   @override
   Widget build(BuildContext context) {
@@ -357,6 +365,11 @@ class TodayFilterRow extends StatelessWidget {
           onTap: () => onFilter(HabitFilter.due),
         ),
         const Spacer(),
+        AppIconAction(
+          icon: AppIcons.categories,
+          label: AppStrings.categories,
+          onPressed: onCategories,
+        ),
         AppIconAction(
           icon: AppIcons.appearance,
           label: appearanceLabel,

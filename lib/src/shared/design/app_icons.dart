@@ -31,6 +31,9 @@ abstract final class AppIcons {
   /// A write in flight.
   static const IconData busy = Icons.refresh_rounded;
 
+  /// Filing habits into groups.
+  static const IconData categories = Icons.category_rounded;
+
   /// Opening statistics.
   static const IconData chart = Icons.insights_rounded;
 

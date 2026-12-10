@@ -9,6 +9,7 @@ library;
 export '../../../shared/models/day.dart';
 export 'achievement.dart';
 export 'build_day_agenda.dart';
+export 'category.dart';
 export 'day_agenda.dart';
 export 'habit.dart';
 export 'habit_schedule.dart';

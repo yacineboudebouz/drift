@@ -141,6 +141,17 @@ abstract final class AppStrings {
   static const String statusSlipped = 'Slipped';
   static const String milestones = 'Milestones';
   static const String notes = 'Notes';
+  static const String categories = 'Categories';
+  static const String categoryNone = 'None';
+  static const String categoryNew = 'New category';
+  static const String categoryNameHint = 'Name';
+  static const String categoryEmpty = 'No categories yet';
+  static const String categoryEmptyBody =
+      'Group habits by area — health, work, home — without changing how they behave.';
+  static const String categoryDuplicate = 'That name is already used.';
+  static const String categoryDeleteTitle = 'Delete this category?';
+  static const String categoryDeleteBody =
+      'The habits filed under it are kept and become unfiled.';
   static const String statistics = 'Statistics';
   static const String statCompletion = 'Completion rate';
   static const String statDaysKept = 'Days kept';

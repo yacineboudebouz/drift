@@ -11,6 +11,7 @@ import '../domain/domain.dart';
 import 'habit_editor_holder.dart';
 import 'habit_editor_state.dart';
 import '../data/reminder_providers.dart';
+import 'categories_screen.dart';
 import 'habit_save_controller.dart';
 import 'widgets/editor_controls.dart';
 
@@ -185,6 +186,14 @@ class _HabitEditorScreenState extends ConsumerState<HabitEditorScreen> {
                           },
                         ),
                       ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  EditorSection(
+                    label: AppStrings.categories,
+                    child: CategoryPicker(
+                      selectedId: form.categoryId,
+                      onSelected: holder.setCategory,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xl),

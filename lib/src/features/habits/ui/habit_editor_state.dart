@@ -22,6 +22,7 @@ final class HabitEditorState {
     this.countUnit = '',
     this.countStep = 1,
     this.checklistItems = const <String>[],
+    this.categoryId,
     this.reminderMinuteOfDay,
     this.reminderDenied = false,
     this.showValidation = false,
@@ -60,6 +61,9 @@ final class HabitEditorState {
   final int countStep;
   final List<String> checklistItems;
 
+  /// Which category the habit is filed under. Null means unfiled.
+  final String? categoryId;
+
   /// Daily reminder in minutes from local midnight. Null means off.
   final int? reminderMinuteOfDay;
 
@@ -83,6 +87,8 @@ final class HabitEditorState {
     String? countUnit,
     int? countStep,
     List<String>? checklistItems,
+    String? categoryId,
+    bool clearCategory = false,
     int? reminderMinuteOfDay,
     bool clearReminder = false,
     bool? reminderDenied,
@@ -100,6 +106,7 @@ final class HabitEditorState {
     countUnit: countUnit ?? this.countUnit,
     countStep: countStep ?? this.countStep,
     checklistItems: checklistItems ?? this.checklistItems,
+    categoryId: clearCategory ? null : (categoryId ?? this.categoryId),
     // Two flags rather than a nullable field: "leave it alone" and "turn it off" are
     // different intents, and `null` cannot express both.
     reminderMinuteOfDay: clearReminder
@@ -171,6 +178,7 @@ final class HabitEditorState {
     countGoal: tracking == TrackingType.count ? countGoal : null,
     countUnit: tracking == TrackingType.count ? countUnit.trim() : '',
     countStep: countStep < 1 ? 1 : countStep,
+    categoryId: categoryId,
     checklistItemIds: tracking == TrackingType.checklist
         ? checklistItems
         : const <String>[],

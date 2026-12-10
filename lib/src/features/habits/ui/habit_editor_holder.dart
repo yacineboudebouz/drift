@@ -47,9 +47,15 @@ class HabitEditorHolder extends _$HabitEditorHolder {
       countUnit: habit.countUnit,
       countStep: habit.countStep,
       checklistItems: habit.checklistItemIds,
+      categoryId: habit.categoryId,
       reminderMinuteOfDay: habit.reminderMinuteOfDay,
     );
   }
+
+  /// Files the habit under a category, or unfiles it with null.
+  void setCategory(String? categoryId) => state = categoryId == null
+      ? state.copyWith(clearCategory: true)
+      : state.copyWith(categoryId: categoryId);
 
   /// Sets the daily reminder, or clears it with [minuteOfDay] null.
   void setReminder(int? minuteOfDay) => state = minuteOfDay == null

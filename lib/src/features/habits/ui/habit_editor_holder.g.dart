@@ -89,7 +89,7 @@ final class HabitEditorHolderProvider
   }
 }
 
-String _$habitEditorHolderHash() => r'19dd8719c7ed0ae4bc030d6c60e4ecb374000b89';
+String _$habitEditorHolderHash() => r'eb10dd05bd1b3a3e6318a6c118b93d2042dd55f6';
 
 /// The single writer of the new-habit form.
 ///
