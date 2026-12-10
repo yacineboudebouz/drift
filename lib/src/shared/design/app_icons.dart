@@ -46,6 +46,24 @@ abstract final class AppIcons {
   /// Switching appearance.
   static const IconData appearance = Icons.contrast_rounded;
 
+  /// Sending a written note.
+  static const IconData noteSend = Icons.send_rounded;
+
+  /// Attaching a photo.
+  static const IconData notePhoto = Icons.add_a_photo_rounded;
+
+  /// Recording a voice note.
+  static const IconData noteVoice = Icons.mic_rounded;
+
+  /// Stopping the current recording.
+  static const IconData noteStop = Icons.stop_rounded;
+
+  /// Playing a voice note.
+  static const IconData play = Icons.play_arrow_rounded;
+
+  /// Pausing playback.
+  static const IconData pause = Icons.pause_rounded;
+
   /// A failure or a warning.
   static const IconData failure = Icons.error_outline_rounded;
 

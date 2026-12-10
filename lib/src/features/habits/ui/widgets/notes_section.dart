@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/content/app_dates.dart';
 import '../../../../shared/content/app_strings.dart';
 import '../../../../shared/design/design.dart';
+import '../../../../shared/widgets/app_icon_action.dart';
 import '../../../../shared/widgets/app_surface.dart';
 import '../../../../shared/widgets/app_text_action.dart';
 import '../../data/media_providers.dart';
@@ -13,6 +14,7 @@ import '../../data/note_providers.dart';
 import '../../domain/domain.dart';
 import '../note_controller.dart';
 import '../voice_note_controller.dart';
+import 'voice_note_player.dart';
 
 /// Write something about a habit, and read what you wrote.
 ///
@@ -133,11 +135,16 @@ class _NotesSectionState extends ConsumerState<NotesSection> {
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            AppTextAction(
+            // Icons, not words: three verb labels beside a field read as three
+            // competing actions. A glyph per verb is what every chat app does, and it
+            // gives the field its space back.
+            AppIconAction(
+              icon: AppIcons.noteSend,
               label: AppStrings.noteAdd,
               onPressed: isBusy ? null : _add,
             ),
-            AppTextAction(
+            AppIconAction(
+              icon: AppIcons.notePhoto,
               label: AppStrings.noteAddPhoto,
               onPressed: isBusy
                   ? null
@@ -145,13 +152,13 @@ class _NotesSectionState extends ConsumerState<NotesSection> {
                         .read(noteControllerProvider.notifier)
                         .addPhoto(habitId: widget.habitId, day: widget.day),
             ),
-            AppTextAction(
+            AppIconAction(
+              icon: phase == VoiceNotePhase.recording
+                  ? AppIcons.noteStop
+                  : AppIcons.noteVoice,
               label: phase == VoiceNotePhase.recording
                   ? AppStrings.noteStop
                   : AppStrings.noteAddVoice,
-              tone: phase == VoiceNotePhase.recording
-                  ? AppTextActionTone.danger
-                  : AppTextActionTone.normal,
               onPressed: () => _voice(phase),
             ),
           ],
@@ -182,13 +189,6 @@ class _NotesSectionState extends ConsumerState<NotesSection> {
                           ),
                           child: NoteTile(
                             note: note,
-                            isPlaying: phase == VoiceNotePhase.playing,
-                            onPlay: note.kind == NoteKind.audio &&
-                                    note.mediaPath != null
-                                ? () => ref
-                                      .read(voiceNoteControllerProvider.notifier)
-                                      .play(note.mediaPath!)
-                                : null,
                             onDelete: () => ref
                                 .read(noteControllerProvider.notifier)
                                 .remove(note.id),
@@ -244,17 +244,10 @@ class NoteTile extends StatelessWidget {
     super.key,
     required this.note,
     required this.onDelete,
-    this.onPlay,
-    this.isPlaying = false,
   });
 
   final Note note;
   final VoidCallback onDelete;
-
-  /// Set for an audio note; null for everything else.
-  final VoidCallback? onPlay;
-
-  final bool isPlaying;
 
   @override
   Widget build(BuildContext context) {
@@ -281,15 +274,10 @@ class NoteTile extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                     child: NotePhoto(relativePath: note.mediaPath!),
                   ),
-                if (onPlay != null)
+                if (note.kind == NoteKind.audio && note.mediaPath != null)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
-                    child: AppTextAction(
-                      label: isPlaying
-                          ? AppStrings.notePlaying
-                          : AppStrings.notePlay,
-                      onPressed: isPlaying ? null : onPlay,
-                    ),
+                    padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                    child: VoiceNotePlayer(relativePath: note.mediaPath!),
                   ),
                 if ((note.body ?? '').isNotEmpty)
                   Text(note.body!, style: text.bodyMedium),

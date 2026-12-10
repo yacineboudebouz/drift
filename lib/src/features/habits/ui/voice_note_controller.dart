@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show debugPrint;
-import 'package:just_audio/just_audio.dart';
 import 'package:record/record.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -12,7 +10,7 @@ import '../domain/domain.dart';
 part 'voice_note_controller.g.dart';
 
 /// What the voice control is doing.
-enum VoiceNotePhase { idle, recording, playing }
+enum VoiceNotePhase { idle, recording }
 
 /// Records and plays voice notes.
 ///
@@ -26,7 +24,6 @@ enum VoiceNotePhase { idle, recording, playing }
 @riverpod
 class VoiceNoteController extends _$VoiceNoteController {
   AudioRecorder? _recorder;
-  AudioPlayer? _player;
   DateTime? _startedAt;
   String? _pendingRelative;
 
@@ -34,7 +31,6 @@ class VoiceNoteController extends _$VoiceNoteController {
   VoiceNotePhase build() {
     ref.onDispose(() {
       unawaited(_recorder?.dispose());
-      unawaited(_player?.dispose());
     });
     return VoiceNotePhase.idle;
   }
@@ -115,29 +111,4 @@ class VoiceNoteController extends _$VoiceNoteController {
     }
   }
 
-  /// Plays a stored note.
-  Future<void> play(String relativePath) async {
-    if (state != VoiceNotePhase.idle) {
-      return;
-    }
-    state = VoiceNotePhase.playing;
-    try {
-      final player = _player ??= AudioPlayer();
-      await player.setFilePath(
-        (await ref.read(mediaStoreProvider).resolve(relativePath)).path,
-      );
-      await player.play();
-    } on Object catch (error) {
-      debugPrint('VOICE_PLAYBACK_FAILED: $error');
-    } finally {
-      if (ref.mounted) {
-        state = VoiceNotePhase.idle;
-      }
-    }
-  }
-
-  /// Stops playback early.
-  Future<void> stopPlayback() async {
-    await _player?.stop();
-  }
 }
