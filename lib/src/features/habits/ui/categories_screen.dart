@@ -61,14 +61,19 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
           children: <Widget>[
             CategoriesHeader(onClose: () => Navigator.of(context).pop()),
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                  AppSpacing.lg,
-                  AppSpacing.huge,
-                ),
-                children: <Widget>[
+              child: CustomScrollView(
+                slivers: <Widget>[
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      AppSpacing.sm,
+                      AppSpacing.lg,
+                      0,
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
                   Row(
                     children: <Widget>[
                       Expanded(
@@ -125,27 +130,45 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                   HueRow(selected: _hue, onSelected: (double hue) {
                     setState(() => _hue = hue);
                   }),
-                  const SizedBox(height: AppSpacing.lg),
+                        ],
+                      ),
+                    ),
+                  ),
                   switch (categories) {
                     AsyncData<List<Category>>(value: final List<Category> list) =>
                       list.isEmpty
-                          ? const CategoryEmpty()
-                          : Column(
-                              children: <Widget>[
-                                for (final Category category in list)
-                                  Padding(
-                                    padding: const EdgeInsets.only(
-                                      bottom: AppSpacing.sm,
+                          ? const SliverPadding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: AppSpacing.lg,
+                              ),
+                              sliver: SliverToBoxAdapter(child: CategoryEmpty()),
+                            )
+                          : SliverPadding(
+                              padding: const EdgeInsets.fromLTRB(
+                                AppSpacing.lg,
+                                AppSpacing.lg,
+                                AppSpacing.lg,
+                                AppSpacing.huge,
+                              ),
+                              sliver: SliverList.separated(
+                                itemCount: list.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(height: AppSpacing.sm),
+                                itemBuilder: (BuildContext context, int index) =>
+                                    CategoryTile(
+                                      category: list[index],
+                                      onDelete: () =>
+                                          _confirmDelete(list[index]),
                                     ),
-                                    child: CategoryTile(
-                                      category: category,
-                                      onDelete: () => _confirmDelete(category),
-                                    ),
-                                  ),
-                              ],
+                              ),
                             ),
-                    AsyncError<List<Category>>() => const CategoryEmpty(),
-                    _ => const SizedBox(height: AppSizes.tapTarget),
+                    AsyncError<List<Category>>() => const SliverPadding(
+                      padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                      sliver: SliverToBoxAdapter(child: CategoryEmpty()),
+                    ),
+                    _ => const SliverToBoxAdapter(
+                      child: SizedBox(height: AppSizes.tapTarget),
+                    ),
                   },
                 ],
               ),
@@ -265,30 +288,38 @@ class CategoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
-    return AppSurface(
-      child: Row(
+    // A spine, not a dot. A coloured dot beside a label is decoration; a spine files
+    // the row the same way habit rows are filed, so colour means the same thing
+    // everywhere.
+    return ClipRRect(
+      borderRadius: AppRadii.lgAll,
+      child: Stack(
         children: <Widget>[
-          Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(
-              color: context.habitRampFor(category.hue).accent,
-              shape: BoxShape.circle,
-            ),
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: 3,
+            child: ColoredBox(color: context.habitRampFor(category.hue).accent),
           ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Text(
-              category.name,
-              style: text.bodyLarge,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+          AppSurface(
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    category.name,
+                    style: text.bodyLarge,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                AppTextAction(
+                  label: AppStrings.detailDelete,
+                  tone: AppTextActionTone.danger,
+                  onPressed: onDelete,
+                ),
+              ],
             ),
-          ),
-          AppTextAction(
-            label: AppStrings.detailDelete,
-            tone: AppTextActionTone.danger,
-            onPressed: onDelete,
           ),
         ],
       ),

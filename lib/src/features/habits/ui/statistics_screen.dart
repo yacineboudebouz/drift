@@ -129,14 +129,19 @@ class StatisticsBody extends StatelessWidget {
     final Color accent = context.habitRampFor(hue).accent;
     final double? rate = statistics.completionRate;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.md,
-        AppSpacing.lg,
-        AppSpacing.huge,
-      ),
-      children: <Widget>[
+    return CustomScrollView(
+      slivers: <Widget>[
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.lg,
+            0,
+          ),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
         AppNumeral(
           value: rate == null ? AppStrings.noValue : AppDates.percent((rate * 100).round()),
           unit: AppStrings.statCompletion.toLowerCase(),
@@ -184,11 +189,24 @@ class StatisticsBody extends StatelessWidget {
           style: text.labelSmall?.copyWith(color: palette.onSurfaceMuted),
         ),
         const SizedBox(height: AppSpacing.sm),
-        for (final MonthTotal month in statistics.months)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: MonthBar(month: month, accent: accent),
+              ],
+            ),
           ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            0,
+            AppSpacing.lg,
+            AppSpacing.huge,
+          ),
+          sliver: SliverList.separated(
+            itemCount: statistics.months.length,
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
+            itemBuilder: (BuildContext context, int index) =>
+                MonthBar(month: statistics.months[index], accent: accent),
+          ),
+        ),
       ],
     );
   }
