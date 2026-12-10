@@ -17,5 +17,6 @@ export 'milestone.dart';
 export 'note.dart';
 export 'reminder.dart';
 export 'schedule_rules.dart';
+export 'statistics.dart';
 export 'streak.dart';
 export 'toggle_completion.dart';

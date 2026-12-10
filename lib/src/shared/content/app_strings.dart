@@ -141,6 +141,17 @@ abstract final class AppStrings {
   static const String statusSlipped = 'Slipped';
   static const String milestones = 'Milestones';
   static const String notes = 'Notes';
+  static const String statistics = 'Statistics';
+  static const String statCompletion = 'Completion rate';
+  static const String statDaysKept = 'Days kept';
+  static const String statBestDay = 'Best day';
+  static const String statBestStreak = 'Best streak';
+  static const String statSlips = 'Slips';
+  static const String statMonths = 'By month';
+  static const String statEmpty =
+      'Nothing to measure yet. Statistics appear once this habit has a few days.';
+  static String statOfDays(int completed, int required) =>
+      '$completed of $required days';
   static const String noteHint = 'What happened?';
   static const String noteAdd = 'Add';
   static const String noteEmpty = 'Nothing written yet.';

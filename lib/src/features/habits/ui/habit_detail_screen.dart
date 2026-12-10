@@ -6,6 +6,7 @@ import '../../../shared/content/app_strings.dart';
 import '../../../shared/design/design.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_confirm_dialog.dart';
+import '../../../shared/widgets/app_icon_action.dart';
 import '../../../shared/widgets/app_numeral.dart';
 import '../../../shared/widgets/app_pill.dart';
 import '../../../shared/widgets/app_surface.dart';
@@ -17,6 +18,7 @@ import 'completion_controller.dart';
 import 'habit_detail_provider.dart';
 import 'habit_editor_holder.dart';
 import 'habit_editor_screen.dart';
+import 'statistics_screen.dart';
 import 'widgets/milestone_timeline.dart';
 import 'widgets/notes_section.dart';
 import 'widgets/stat_fact.dart';
@@ -103,6 +105,19 @@ class DetailSlivers extends ConsumerWidget {
             ),
           ),
           actions: <Widget>[
+            AppIconAction(
+              icon: AppIcons.chart,
+              label: AppStrings.statistics,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => StatisticsScreen(
+                    habitId: habit.id,
+                    habitTitle: habit.title,
+                    hue: habit.hue,
+                  ),
+                ),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.only(right: AppSpacing.sm),
               child: Center(
