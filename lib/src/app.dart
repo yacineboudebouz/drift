@@ -1,0 +1,44 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'features/habits/ui/reminder_sync.dart';
+import 'features/habits/ui/theme_controller.dart';
+import 'features/habits/ui/today_screen.dart';
+import 'shared/content/app_strings.dart';
+import 'shared/design/design.dart';
+
+/// The app root.
+///
+/// Dark-first: `ThemeMode.dark` rather than `system`, because the Punch Card
+/// direction was designed on graphite and the light palette is the alternate,
+/// not the default.
+///
+/// Nothing is awaited before `runApp`. A boot sequence that blocks the first
+/// frame turns a recoverable error into a white screen, and in release there is
+/// no red error screen to explain it — the database opens behind the first
+/// painted frame instead.
+class DriftApp extends ConsumerWidget {
+  const DriftApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Falls back to the default while the preference loads, so the first frame is
+    // already themed instead of flashing and then correcting itself.
+    final ThemeMode themeMode =
+        ref.watch(themeControllerProvider).value ??
+        ThemeController.defaultMode;
+
+    return MaterialApp(
+      title: AppStrings.appName,
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: themeMode,
+      scrollBehavior: const AppScrollBehavior(),
+      home: const ReminderSync(child: TodayScreen()),
+    );
+  }
+}
+
+/// Provides the single source of truth (the database) to the whole tree.
+Widget driftRoot() => const ProviderScope(child: DriftApp());

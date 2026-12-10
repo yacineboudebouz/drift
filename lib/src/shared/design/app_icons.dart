@@ -1,0 +1,58 @@
+import 'package:flutter/material.dart' show IconData, Icons;
+
+/// Icons, named by role rather than by glyph.
+///
+/// A widget asks for [AppIcons.check], never for `Icons.check_rounded` — so the
+/// icon set lives in one file instead of being sprinkled through `build`
+/// methods. This is the "icons" category of the design system, and the same rule
+/// applies: no inlined icon in a widget.
+///
+/// Material glyphs, not a third-party set. `back` and `add` were chosen by hand.
+abstract final class AppIcons {
+  /// Back. The iOS chevron: it reads as "up one level" rather than "move left".
+  static const IconData back = Icons.arrow_back_ios_new;
+
+  /// Create.
+  static const IconData add = Icons.add;
+
+  /// The completion affordance on a habit row.
+  static const IconData check = Icons.check_rounded;
+
+  /// A slip on a quit habit.
+  ///
+  /// Deliberately not a tick. A quit habit's day is clean by default, so a check
+  /// would claim credit for nothing happening — the only action here is
+  /// *reporting* a slip.
+  static const IconData slip = Icons.block;
+
+  /// Decrement.
+  static const IconData minus = Icons.remove_rounded;
+
+  /// A write in flight.
+  static const IconData busy = Icons.refresh_rounded;
+
+  /// Switching appearance.
+  static const IconData appearance = Icons.contrast_rounded;
+
+  /// A failure or a warning.
+  static const IconData failure = Icons.error_outline_rounded;
+
+  // ── Milestones ────────────────────────────────────────────────────────────
+
+  /// A streak crossing a threshold.
+  ///
+  /// A rising line, not a trophy. `emoji_events` is a cartoon cup in a rounded
+  /// costume, and next to a typeset date it reads as a sticker. A trend line says
+  /// the same thing — the run got longer — in the same visual language as the heat
+  /// grids.
+  static const IconData milestone = Icons.trending_up_rounded;
+
+  /// The day tracking began. A mark on the timeline.
+  static const IconData started = Icons.flag_rounded;
+
+  /// Returning after a gap.
+  static const IconData comeback = Icons.replay_rounded;
+
+  /// A month with nothing missed.
+  static const IconData perfectMonth = Icons.calendar_month_rounded;
+}
