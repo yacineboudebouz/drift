@@ -8,6 +8,7 @@ export 'app_confirm_dialog.dart';
 export 'app_day_cell.dart';
 export 'app_dialog.dart';
 export 'app_icon_action.dart';
+export 'app_info_dialog.dart';
 export 'app_numeral.dart';
 export 'app_pill.dart';
 export 'app_skeleton.dart';

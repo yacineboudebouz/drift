@@ -67,6 +67,9 @@ abstract final class AppIcons {
   /// Pausing playback.
   static const IconData pause = Icons.pause_rounded;
 
+  /// A hint that something can be explained.
+  static const IconData info = Icons.info_outline_rounded;
+
   /// A failure or a warning.
   static const IconData failure = Icons.error_outline_rounded;
 

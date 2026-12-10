@@ -92,7 +92,14 @@ class HabitCard extends ConsumerWidget {
                         children: <Widget>[
                           Text(
                             entry.habit.title,
-                            style: text.bodyLarge,
+                            // A done row recedes: the title drops to muted, the action
+                            // takes the habit's colour. Before this, done and undone
+                            // looked identical apart from one 18px glyph.
+                            style: entry.isSatisfied
+                                ? text.bodyLarge?.copyWith(
+                                    color: palette.onSurfaceMuted,
+                                  )
+                                : text.bodyLarge,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -118,6 +125,23 @@ class HabitCard extends ConsumerWidget {
                     ),
                   ],
                 ),
+                if (entry.isSatisfied && !compact) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xs),
+                  Row(
+                    children: <Widget>[
+                      Icon(
+                        AppIcons.check,
+                        size: 14,
+                        color: ramp.accent,
+                      ),
+                      const SizedBox(width: AppSpacing.xxs),
+                      Text(
+                        AppStrings.statusDone,
+                        style: text.bodySmall?.copyWith(color: ramp.accent),
+                      ),
+                    ],
+                  ),
+                ],
                 if (grid != null && !compact) ...<Widget>[
                   const SizedBox(height: AppSpacing.md),
                   HeatGridWidget(grid: grid, hue: entry.habit.hue),

@@ -232,22 +232,48 @@ class TodayHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSpacing.md),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(
-              AppStrings.habitScore,
-              style: text.labelSmall?.copyWith(color: palette.onSurfaceMuted),
+        Semantics(
+          button: true,
+          label: AppStrings.scoreTitle,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => showAppInfoDialog(
+              context: context,
+              title: AppStrings.scoreTitle,
+              paragraphs: AppStrings.scoreParagraphs,
+              footnote: AppStrings.scoreFootnote,
             ),
-            const SizedBox(height: AppSpacing.xxs),
-            AppNumeral(
-              value: score == null
-                  ? AppStrings.noValue
-                  : AppDates.percent(score!),
-              scale: AppNumeralScale.lg,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      AppStrings.habitScore,
+                      style: text.labelSmall?.copyWith(
+                        color: palette.onSurfaceMuted,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xxs),
+                    Icon(
+                      AppIcons.info,
+                      size: 12,
+                      color: palette.onSurfaceMuted,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xxs),
+                AppNumeral(
+                  value: score == null
+                      ? AppStrings.noValue
+                      : AppDates.percent(score!),
+                  scale: AppNumeralScale.lg,
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ],
     );

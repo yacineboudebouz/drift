@@ -125,6 +125,23 @@ abstract final class AppStrings {
   static const String deleteBody =
       'Its history goes with it. This cannot be undone.';
   static const String cancel = 'Cancel';
+  static const String gotIt = 'Got it';
+
+  // Score explainer
+  static const String scoreTitle = 'What is Habit Score?';
+  static const List<String> scoreParagraphs = <String>[
+    'A score, not a streak. A streak asks how long since you last broke it — one missed '
+        'day erases four months. This asks how strong the habit is right now.',
+    'Recent days count more than old ones, so getting back on track pulls the number up '
+        'within days, while a good month behind you keeps it steady.',
+    'Days the habit was not scheduled are left out of both sides. A Monday habit is not '
+        'punished for Tuesday.',
+    'A flexible quota — three times a week — has no daily target to measure against, so '
+        'it shows no score here. Its streak is what to watch.',
+  ];
+  static const String scoreFootnote =
+      'Between 0 and 100. It grows fast at first and takes steady effort to keep rising.';
+  static const String streakVsScore = 'Streak and score';
   static const String archive = 'Archive';
   static const String appearance = 'Appearance';
   static const String appearanceDark = 'Dark';
