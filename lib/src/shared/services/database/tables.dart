@@ -188,62 +188,6 @@ class Categories extends Table {
   Set<Column<Object>> get primaryKey => <Column<Object>>{id};
 }
 
-/// What kind of thing happened, for the timeline feed.
-///
-/// The feed is stored rather than derived: "unlocked a 7 day streak" cannot be
-/// reconstructed from completion rows after the fact, because it depends on the
-/// state of the streak at that moment.
-enum TimelineEventKind {
-  taskStarted,
-  taskCompleted,
-  streakUnlocked,
-  slipMarked,
-  noteAdded,
-}
-
-/// One row in a habit's timeline.
-@DataClassName('TimelineEventRow')
-class TimelineEvents extends Table {
-  TextColumn get id => text()();
-
-  TextColumn get habitId =>
-      text().references(Habits, #id, onDelete: KeyAction.cascade)();
-
-  TextColumn get day => text().map(const DayConverter())();
-
-  /// [TimelineEventKind] by name.
-  TextColumn get kind => text()();
-
-  /// The note id, achievement slug or other row this event points at.
-  TextColumn get referenceId => text().nullable()();
-
-  DateTimeColumn get createdAt => dateTime()();
-
-  @override
-  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
-}
-
-/// A badge earned by a specific habit.
-///
-/// Keyed by habit as well as slug: two habits can each earn `streak_7`, and the
-/// timeline has to know which one.
-@DataClassName('AchievementUnlockRow')
-class AchievementUnlocks extends Table {
-  TextColumn get habitId =>
-      text().references(Habits, #id, onDelete: KeyAction.cascade)();
-
-  TextColumn get slug => text()();
-
-  TextColumn get unlockedOn => text().map(const DayConverter())();
-
-  /// Null until the celebration has been shown, so a badge is never celebrated
-  /// twice.
-  TextColumn get seenOn => text().map(const DayConverter()).nullable()();
-
-  @override
-  Set<Column<Object>> get primaryKey => <Column<Object>>{habitId, slug};
-}
-
 /// Single-row settings, stored as typed key/value pairs.
 @DataClassName('SettingRow')
 class Settings extends Table {

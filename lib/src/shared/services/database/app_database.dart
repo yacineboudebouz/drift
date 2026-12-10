@@ -21,8 +21,6 @@ part 'app_database.g.dart';
     DayLogs,
     Notes,
     Categories,
-    TimelineEvents,
-    AchievementUnlocks,
     Settings,
   ],
 )
@@ -37,7 +35,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'drift'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -49,6 +47,14 @@ class AppDatabase extends _$AppDatabase {
         // Reminders arrived in v2. Additive and nullable, so no row needs
         // rewriting and nobody's history is touched.
         await migrator.addColumn(habits, habits.reminderMinuteOfDay);
+      }
+      if (from < 3) {
+        // Both tables shipped in v1 and were never written to by any code path: the
+        // milestone feed derives badges and events from the day logs instead, which
+        // cannot drift from the data it describes. Dropping empty tables is the
+        // honest way to remove dead schema.
+        await migrator.deleteTable('timeline_events');
+        await migrator.deleteTable('achievement_unlocks');
       }
     },
     beforeOpen: (OpeningDetails details) async {

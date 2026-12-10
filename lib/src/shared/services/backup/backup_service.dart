@@ -42,8 +42,6 @@ final class BackupService {
   /// before parents and come back after, so foreign keys hold throughout.
   Future<void> restore(BackupSnapshot snapshot) async {
     await _db.transaction(() async {
-      await _db.delete(_db.achievementUnlocks).go();
-      await _db.delete(_db.timelineEvents).go();
       await _db.delete(_db.notes).go();
       await _db.delete(_db.dayLogs).go();
       await _db.delete(_db.habits).go();
