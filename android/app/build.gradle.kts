@@ -6,7 +6,12 @@ plugins {
 
 android {
     namespace = "com.example.drift"
-    compileSdk = flutter.compileSdkVersion
+    // Pinned above Flutter's default (36) because flutter_local_notifications compiles
+    // against 37 and refuses to build otherwise. Compiling against a higher SDK is
+    // backward compatible, so this costs nothing at runtime. Do not lower it back to
+    // `flutter.compileSdkVersion` — the build fails with a "requires Android SDK 37"
+    // error that names this file.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
