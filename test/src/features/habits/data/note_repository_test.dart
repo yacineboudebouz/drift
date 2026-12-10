@@ -193,6 +193,36 @@ void main() {
     });
   });
 
+  group('audio notes', () {
+    test('stores a voice note with its duration', () async {
+      final String? id = await notes.addAudio(
+        habitId: 'h1',
+        day: today,
+        relativeMediaPath: 'media/voice.m4a',
+        durationMs: 4200,
+      );
+      expect(id, isNotNull);
+
+      final Note stored = (await notes.watchRecent(habitId: 'h1').first).single;
+      expect(stored.kind, NoteKind.audio);
+      expect(stored.mediaPath, 'media/voice.m4a');
+      expect(stored.mediaDurationMs, 4200);
+    });
+
+    test('a voice note has no body', () async {
+      await notes.addAudio(
+        habitId: 'h1',
+        day: today,
+        relativeMediaPath: 'media/voice.m4a',
+        durationMs: 1000,
+      );
+      expect(
+        (await notes.watchRecent(habitId: 'h1').first).single.body,
+        isNull,
+      );
+    });
+  });
+
   group('delete', () {
     test('removes the note and the stream notices', () async {
       final String id = (await notes.addText(

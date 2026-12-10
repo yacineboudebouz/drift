@@ -39,6 +39,19 @@ final class MediaStore {
     return '$folderName${Platform.pathSeparator}$name';
   }
 
+  /// An absolute path inside the media folder for a new recording.
+  ///
+  /// Returned absolute because the recorder writes straight to it; the note stores the
+  /// relative form, so a reinstall cannot orphan the row.
+  Future<({String absolute, String relative})> newRecordingPath() async {
+    final Directory folder = await mediaDirectory();
+    final String name = '${_uuid.v4()}.m4a';
+    return (
+      absolute: '${folder.path}${Platform.pathSeparator}$name',
+      relative: '$folderName${Platform.pathSeparator}$name',
+    );
+  }
+
   /// Turns a stored relative path back into a file.
   Future<File> resolve(String relativePath) async {
     final Directory documents = await getApplicationDocumentsDirectory();

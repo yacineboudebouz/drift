@@ -12,6 +12,7 @@ import '../../data/media_providers.dart';
 import '../../data/note_providers.dart';
 import '../../domain/domain.dart';
 import '../note_controller.dart';
+import '../voice_note_controller.dart';
 
 /// Write something about a habit, and read what you wrote.
 ///
@@ -61,6 +62,21 @@ class _NotesSectionState extends ConsumerState<NotesSection> {
     _focus.requestFocus();
   }
 
+  /// One control, two meanings: start recording, or stop and file it.
+  Future<void> _voice(VoiceNotePhase phase) async {
+    final VoiceNoteController controller = ref.read(
+      voiceNoteControllerProvider.notifier,
+    );
+    if (phase == VoiceNotePhase.recording) {
+      await controller.stopRecordingAndSave(
+        habitId: widget.habitId,
+        day: widget.day,
+      );
+      return;
+    }
+    await controller.startRecording();
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
@@ -70,6 +86,7 @@ class _NotesSectionState extends ConsumerState<NotesSection> {
     );
     final bool isBusy = ref.watch(noteControllerProvider).isLoading;
     final bool hasFailed = ref.watch(noteControllerProvider).hasError;
+    final VoiceNotePhase phase = ref.watch(voiceNoteControllerProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -128,6 +145,15 @@ class _NotesSectionState extends ConsumerState<NotesSection> {
                         .read(noteControllerProvider.notifier)
                         .addPhoto(habitId: widget.habitId, day: widget.day),
             ),
+            AppTextAction(
+              label: phase == VoiceNotePhase.recording
+                  ? AppStrings.noteStop
+                  : AppStrings.noteAddVoice,
+              tone: phase == VoiceNotePhase.recording
+                  ? AppTextActionTone.danger
+                  : AppTextActionTone.normal,
+              onPressed: () => _voice(phase),
+            ),
           ],
         ),
         if (hasFailed) ...<Widget>[
@@ -156,6 +182,13 @@ class _NotesSectionState extends ConsumerState<NotesSection> {
                           ),
                           child: NoteTile(
                             note: note,
+                            isPlaying: phase == VoiceNotePhase.playing,
+                            onPlay: note.kind == NoteKind.audio &&
+                                    note.mediaPath != null
+                                ? () => ref
+                                      .read(voiceNoteControllerProvider.notifier)
+                                      .play(note.mediaPath!)
+                                : null,
                             onDelete: () => ref
                                 .read(noteControllerProvider.notifier)
                                 .remove(note.id),
@@ -207,10 +240,21 @@ class NotePhoto extends ConsumerWidget {
 
 /// One note: what was written, and when.
 class NoteTile extends StatelessWidget {
-  const NoteTile({super.key, required this.note, required this.onDelete});
+  const NoteTile({
+    super.key,
+    required this.note,
+    required this.onDelete,
+    this.onPlay,
+    this.isPlaying = false,
+  });
 
   final Note note;
   final VoidCallback onDelete;
+
+  /// Set for an audio note; null for everything else.
+  final VoidCallback? onPlay;
+
+  final bool isPlaying;
 
   @override
   Widget build(BuildContext context) {
@@ -236,6 +280,16 @@ class NoteTile extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                     child: NotePhoto(relativePath: note.mediaPath!),
+                  ),
+                if (onPlay != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
+                    child: AppTextAction(
+                      label: isPlaying
+                          ? AppStrings.notePlaying
+                          : AppStrings.notePlay,
+                      onPressed: isPlaying ? null : onPlay,
+                    ),
                   ),
                 if ((note.body ?? '').isNotEmpty)
                   Text(note.body!, style: text.bodyMedium),

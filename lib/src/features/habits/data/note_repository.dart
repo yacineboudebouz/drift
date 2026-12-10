@@ -148,6 +148,33 @@ final class NoteRepository {
     return id;
   }
 
+  /// Adds a voice note pointing at [relativeMediaPath].
+  Future<String?> addAudio({
+    required String habitId,
+    required Day day,
+    required String relativeMediaPath,
+    required int durationMs,
+    DateTime? now,
+  }) async {
+    final String id = _uuid.v4();
+    await _db
+        .into(_db.notes)
+        .insert(
+          noteToCompanion(
+            Note(
+              id: id,
+              habitId: habitId,
+              day: day,
+              kind: NoteKind.audio,
+              createdAt: now ?? DateTime.now(),
+              mediaPath: relativeMediaPath,
+              mediaDurationMs: durationMs,
+            ),
+          ),
+        );
+    return id;
+  }
+
   /// The media path of a note, so the file can be deleted with it.
   Future<String?> mediaPathOf(String id) async {
     final $NotesTable table = _db.notes;

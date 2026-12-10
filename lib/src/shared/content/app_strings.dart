@@ -188,6 +188,10 @@ abstract final class AppStrings {
   static const String noteHint = 'What happened?';
   static const String noteAdd = 'Add';
   static const String noteAddPhoto = 'Photo';
+  static const String noteAddVoice = 'Voice';
+  static const String noteStop = 'Stop';
+  static const String notePlay = 'Play';
+  static const String notePlaying = 'Playing';
   static const String noteEmpty = 'Nothing written yet.';
   static const String noteDelete = 'Delete';
   static const String noteFailed = 'Could not save that note.';
