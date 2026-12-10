@@ -140,9 +140,18 @@ abstract final class AppStrings {
   static const String statusClean = 'Clean';
   static const String statusSlipped = 'Slipped';
   static const String milestones = 'Milestones';
+  static const String achievements = 'Achievements';
+  static const String allBadgesEarned = 'Every badge earned.';
+  static String ofBadges(int total) => 'of $total badges';
+  static String daysToBadge(int days) =>
+      days == 1 ? 'One day to the next badge' : '$days days to the next badge';
   static const String notes = 'Notes';
   static const String categories = 'Categories';
   static const String settings = 'Settings';
+  static const String layout = 'Layout';
+  static const String layoutList = 'List';
+  static const String layoutGrid = 'Grid';
+  static const String layoutAgenda = 'Agenda';
   static const String shareCard = 'Share a card';
   static const String shareCardBody =
       'A picture of this month. Nothing leaves the device until you share it.';

@@ -40,6 +40,9 @@ abstract final class AppIcons {
   /// Filing habits into groups.
   static const IconData categories = Icons.category_rounded;
 
+  /// Opening the badge ladder.
+  static const IconData achievements = Icons.workspace_premium_rounded;
+
   /// Opening statistics.
   static const IconData chart = Icons.insights_rounded;
 

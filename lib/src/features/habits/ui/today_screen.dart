@@ -49,14 +49,7 @@ class TodayScreen extends ConsumerWidget {
       floatingActionButton: Padding(
         padding: const EdgeInsets.only(bottom: AppSpacing.sm),
         child: FloatingActionButton(
-          onPressed: () {
-            ref.read(habitEditorHolderProvider.notifier).reset();
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const HabitEditorScreen(),
-              ),
-            );
-          },
+          onPressed: () => _newHabit(context, ref),
           backgroundColor: palette.onSurface,
           foregroundColor: palette.background,
           elevation: 0,
@@ -104,52 +97,19 @@ class TodayScreen extends ConsumerWidget {
                   AsyncData<DayAgenda>(value: final DayAgenda value) =>
                     value.isEmpty
                         ? TodayEmptyHabits(
-                            onAdd: () {
-                              ref
-                                  .read(habitEditorHolderProvider.notifier)
-                                  .reset();
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => const HabitEditorScreen(),
-                                ),
-                              );
-                            },
+                            onAdd: () => _newHabit(context, ref),
                           )
                         : visible.isEmpty
                         ? const TodayAllDone()
-                        : ReorderableListView.builder(
-                            padding: const EdgeInsets.only(
-                              bottom: AppSpacing.huge,
-                            ),
-                            itemCount: visible.length,
-                            // Long-press to drag: the card's tap still completes the
-                            // habit, and reordering needs no mode and no new screen.
-                            buildDefaultDragHandles: false,
-                            // Reordering inside a filtered list would mean moving a
-                            // row relative to rows you cannot see.
-                            onReorderItem: holder.filter == HabitFilter.all
-                                ? (int from, int to) =>
-                                      _reorder(ref, visible, from, to)
-                                : (_, _) {},
-                            proxyDecorator: _liftedCard,
-                            itemBuilder: (BuildContext context, int index) {
-                              final HabitDayEntry entry = visible[index];
-                              return Padding(
-                                key: ValueKey<String>(entry.habit.id),
-                                padding: const EdgeInsets.only(
-                                  bottom: AppSpacing.listGap,
-                                ),
-                                child: ReorderableDelayedDragStartListener(
-                                  index: index,
-                                  child: HabitCard(
-                                    entry: entry,
-                                    onToggle: () =>
-                                        _primaryAction(context, ref, entry),
-                                    onOpen: () => _openDetail(context, entry),
-                                  ),
-                                ),
-                              );
-                            },
+                        : HabitList(
+                            layout: holder.layout,
+                            entries: visible,
+                            onPrimary: (HabitDayEntry entry) =>
+                                _primaryAction(context, ref, entry),
+                            onOpen: (HabitDayEntry entry) =>
+                                _openDetail(context, entry),
+                            onReorder: (int from, int to) =>
+                                _reorder(ref, visible, from, to),
                           ),
                   AsyncError<DayAgenda>() => TodayError(
                     message: AppStrings.loadFailedBody,
@@ -199,19 +159,15 @@ class TodayScreen extends ConsumerWidget {
     ref.read(habitRepositoryProvider).reorder(ids);
   }
 
-  /// A dragged card, lifted: it has to leave the list visually or the drag reads as
-  /// a scroll.
-  Widget _liftedCard(Widget child, int index, Animation<double> animation) {
-    return AnimatedBuilder(
-      animation: animation,
-      builder: (BuildContext context, Widget? _) => Transform.scale(
-        scale: 1.02,
-        child: Material(
-          color: const Color(0x00000000),
-          elevation: 8 * animation.value,
-          borderRadius: AppRadii.lgAll,
-          child: child,
-        ),
+  /// Opens the editor for a new habit.
+  ///
+  /// The form is prepared here, in a callback, because mutating the holder from the
+  /// editor's initState is forbidden — that runs inside the build phase.
+  void _newHabit(BuildContext context, WidgetRef ref) {
+    ref.read(habitEditorHolderProvider.notifier).reset();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const HabitEditorScreen(),
       ),
     );
   }
@@ -453,5 +409,101 @@ class TodayError extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// The habit list, in whichever shape the user picked.
+class HabitList extends StatelessWidget {
+  const HabitList({
+    super.key,
+    required this.layout,
+    required this.entries,
+    required this.onPrimary,
+    required this.onOpen,
+    required this.onReorder,
+  });
+
+  final HomeLayout layout;
+  final List<HabitDayEntry> entries;
+  final ValueChanged<HabitDayEntry> onPrimary;
+  final ValueChanged<HabitDayEntry> onOpen;
+  final void Function(int from, int to) onReorder;
+
+  @override
+  Widget build(BuildContext context) {
+    switch (layout) {
+      case HomeLayout.grid:
+        return GridView.builder(
+          padding: const EdgeInsets.only(bottom: AppSpacing.huge),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: AppSpacing.listGap,
+            crossAxisSpacing: AppSpacing.listGap,
+            mainAxisExtent: 108,
+          ),
+          itemCount: entries.length,
+          itemBuilder: (BuildContext context, int index) => HabitCard(
+            key: ValueKey<String>(entries[index].habit.id),
+            entry: entries[index],
+            compact: true,
+            onToggle: () => onPrimary(entries[index]),
+            onOpen: () => onOpen(entries[index]),
+          ),
+        );
+
+      case HomeLayout.agenda:
+        // Agenda answers "what is left", so it shows only what still wants something.
+        final List<HabitDayEntry> pending = entries
+            .where((HabitDayEntry entry) => entry.needsAttention)
+            .toList(growable: false);
+        if (pending.isEmpty) {
+          return const TodayAllDone();
+        }
+        return ListView.separated(
+          padding: const EdgeInsets.only(bottom: AppSpacing.huge),
+          itemCount: pending.length,
+          separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.listGap),
+          itemBuilder: (BuildContext context, int index) => HabitCard(
+            key: ValueKey<String>(pending[index].habit.id),
+            entry: pending[index],
+            compact: true,
+            onToggle: () => onPrimary(pending[index]),
+            onOpen: () => onOpen(pending[index]),
+          ),
+        );
+
+      case HomeLayout.list:
+        return ReorderableListView.builder(
+          padding: const EdgeInsets.only(bottom: AppSpacing.huge),
+          itemCount: entries.length,
+          buildDefaultDragHandles: false,
+          onReorderItem: onReorder,
+          proxyDecorator: (Widget child, int index, Animation<double> animation) =>
+              AnimatedBuilder(
+                animation: animation,
+                builder: (BuildContext context, Widget? _) => Transform.scale(
+                  scale: 1.02,
+                  child: Material(
+                    color: const Color(0x00000000),
+                    elevation: 8 * animation.value,
+                    borderRadius: AppRadii.lgAll,
+                    child: child,
+                  ),
+                ),
+              ),
+          itemBuilder: (BuildContext context, int index) => Padding(
+            key: ValueKey<String>(entries[index].habit.id),
+            padding: const EdgeInsets.only(bottom: AppSpacing.listGap),
+            child: ReorderableDelayedDragStartListener(
+              index: index,
+              child: HabitCard(
+                entry: entries[index],
+                onToggle: () => onPrimary(entries[index]),
+                onOpen: () => onOpen(entries[index]),
+              ),
+            ),
+          ),
+        );
+    }
   }
 }

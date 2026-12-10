@@ -33,6 +33,10 @@ class ShareCardScreen extends ConsumerStatefulWidget {
 class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
   final GlobalKey _boundary = GlobalKey();
   CardShape _shape = CardShape.square;
+
+  /// Null means "the app's own background". An explicit tone is a share choice, not a
+  /// theme: the card leaves the app, so it should be allowed to look like a poster.
+  Color? _background;
   bool _isSharing = false;
   String? _error;
 
@@ -86,7 +90,11 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
                           aspectRatio: _shape.ratio,
                           child: RepaintBoundary(
                             key: _boundary,
-                            child: MonthCard(card: card, shape: _shape),
+                            child: MonthCard(
+                              card: card,
+                              shape: _shape,
+                              background: _background,
+                            ),
                           ),
                         ),
                       ),
@@ -115,6 +123,12 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
                           const SizedBox(width: AppSpacing.sm),
                       ],
                     ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  CardColourRow(
+                    selected: _background,
+                    onSelected: (Color? colour) =>
+                        setState(() => _background = colour),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   if (_error != null) ...<Widget>[
@@ -202,21 +216,40 @@ enum CardShape {
 
 /// The image itself.
 class MonthCard extends StatelessWidget {
-  const MonthCard({super.key, required this.card, required this.shape});
+  const MonthCard({
+    super.key,
+    required this.card,
+    required this.shape,
+    this.background,
+  });
 
   final ShareCardData card;
   final CardShape shape;
 
+  /// Null uses the app background.
+  final Color? background;
+
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final TextTheme text = Theme.of(context).textTheme;
+    final TextTheme theme = Theme.of(context).textTheme;
+
+    // Text and rule colours follow the card, not the app: a bone card with dark-app
+    // text would be unreadable, and the card has to stand on its own once shared.
+    final Color fill = background ?? palette.background;
+    final bool isLight =
+        ThemeData.estimateBrightnessForColor(fill) == Brightness.light;
+    final Color ink = isLight ? const Color(0xFF0D0F11) : const Color(0xFFECEEF1);
+    final Color muted = isLight
+        ? const Color(0xFF5C636B)
+        : const Color(0xFF9BA3AD);
+    final TextTheme text = theme.apply(bodyColor: ink, displayColor: ink);
     final Day month = Day(card.year, card.month, 1);
     final List<int> header = ShareCardRules.weekdayHeader(month);
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: palette.background,
+        color: fill,
         borderRadius: AppRadii.xlAll,
       ),
       child: Padding(
@@ -231,16 +264,12 @@ class MonthCard extends StatelessWidget {
                 const SizedBox(width: AppSpacing.sm),
                 Text(
                   '${card.year}',
-                  style: text.bodySmall?.copyWith(
-                    color: palette.onSurfaceMuted,
-                  ),
+                  style: text.bodySmall?.copyWith(color: muted),
                 ),
                 const Spacer(),
                 Text(
                   AppStrings.appName,
-                  style: text.labelSmall?.copyWith(
-                    color: palette.onSurfaceMuted,
-                  ),
+                  style: text.labelSmall?.copyWith(color: muted),
                 ),
               ],
             ),
@@ -252,9 +281,7 @@ class MonthCard extends StatelessWidget {
                     child: Center(
                       child: Text(
                         AppDates.weekdayLetter(weekday),
-                        style: text.labelSmall?.copyWith(
-                          color: palette.onSurfaceMuted,
-                        ),
+                        style: text.labelSmall?.copyWith(color: muted),
                       ),
                     ),
                   ),
@@ -269,7 +296,7 @@ class MonthCard extends StatelessWidget {
             const Spacer(),
             Text(
               AppDates.dayHeader(month, month),
-              style: text.bodySmall?.copyWith(color: palette.onSurfaceMuted),
+              style: text.bodySmall?.copyWith(color: muted),
             ),
           ],
         ),
@@ -372,6 +399,67 @@ class ShareCardHeader extends StatelessWidget {
           Text(AppStrings.shareCard, style: text.titleLarge),
         ],
       ),
+    );
+  }
+}
+
+/// Background choices for the card.
+///
+/// The first is the app's own background; the rest are deliberately neutral. A card is a
+/// picture of *your* habits, so the background should never compete with the colour the
+/// habits themselves are carrying.
+class CardColourRow extends StatelessWidget {
+  const CardColourRow({super.key, required this.selected, required this.onSelected});
+
+  final Color? selected;
+  final ValueChanged<Color?> onSelected;
+
+  static const List<Color?> _options = <Color?>[
+    null,
+    Color(0xFF0E1013),
+    Color(0xFF1B1F25),
+    Color(0xFF2A2F36),
+    Color(0xFFF2F3F1),
+    Color(0xFFE9EBE8),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: <Widget>[
+        for (final Color? option in _options)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+            child: Semantics(
+              button: true,
+              selected: option == selected,
+              label: option == null ? 'App background' : 'Background',
+              excludeSemantics: true,
+              child: GestureDetector(
+                onTap: () => onSelected(option),
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: option ?? palette.background,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: option == selected
+                          ? palette.onSurface
+                          : palette.border,
+                      width: option == selected
+                          ? AppSizes.borderStrong
+                          : AppSizes.hairline,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

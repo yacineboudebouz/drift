@@ -16,6 +16,8 @@ import 'archive_provider.dart';
 import 'archive_screen.dart';
 import 'categories_screen.dart';
 import 'share_card_screen.dart';
+import 'today_holder.dart';
+import 'today_state.dart';
 import 'theme_controller.dart';
 
 /// The place for the things you change rarely.
@@ -140,6 +142,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     value: appearance,
                     onTap: () =>
                         ref.read(themeControllerProvider.notifier).cycle(),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  SettingsRow(
+                    label: AppStrings.layout,
+                    value: switch (ref.watch(todayHolderProvider).layout) {
+                      HomeLayout.list => AppStrings.layoutList,
+                      HomeLayout.grid => AppStrings.layoutGrid,
+                      HomeLayout.agenda => AppStrings.layoutAgenda,
+                    },
+                    onTap: () =>
+                        ref.read(todayHolderProvider.notifier).cycleLayout(),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   SettingsRow(

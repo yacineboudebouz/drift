@@ -18,6 +18,7 @@ import 'completion_controller.dart';
 import 'habit_detail_provider.dart';
 import 'habit_editor_holder.dart';
 import 'habit_editor_screen.dart';
+import 'achievements_screen.dart';
 import 'statistics_screen.dart';
 import 'widgets/milestone_timeline.dart';
 import 'widgets/notes_section.dart';
@@ -105,6 +106,19 @@ class DetailSlivers extends ConsumerWidget {
             ),
           ),
           actions: <Widget>[
+            AppIconAction(
+              icon: AppIcons.achievements,
+              label: AppStrings.achievements,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => AchievementsScreen(
+                    habitId: habit.id,
+                    habitTitle: habit.title,
+                    hue: habit.hue,
+                  ),
+                ),
+              ),
+            ),
             AppIconAction(
               icon: AppIcons.chart,
               label: AppStrings.statistics,

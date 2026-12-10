@@ -39,6 +39,19 @@ class TodayHolder extends _$TodayHolder {
   /// Returns to the real today.
   void showToday() => selectDay(ref.read(todayProvider));
 
+  void setLayout(HomeLayout layout) {
+    if (layout == state.layout) {
+      return;
+    }
+    state = state.copyWith(layout: layout);
+  }
+
+  /// Steps through list → grid → agenda, for a single control.
+  void cycleLayout() {
+    final int next = (state.layout.index + 1) % HomeLayout.values.length;
+    setLayout(HomeLayout.values[next]);
+  }
+
   void setFilter(HabitFilter filter) {
     if (filter == state.filter) {
       return;

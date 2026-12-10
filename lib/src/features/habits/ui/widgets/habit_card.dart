@@ -25,11 +25,16 @@ class HabitCard extends ConsumerWidget {
     required this.entry,
     required this.onToggle,
     this.onOpen,
+    this.compact = false,
   });
 
   final HabitDayEntry entry;
   final VoidCallback onToggle;
   final VoidCallback? onOpen;
+
+  /// Grid and agenda draw the same row without its heat grid: at two columns the grid is
+  /// decoration, and an agenda is about what is left, not how the month went.
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -113,7 +118,7 @@ class HabitCard extends ConsumerWidget {
                     ),
                   ],
                 ),
-                if (grid != null) ...<Widget>[
+                if (grid != null && !compact) ...<Widget>[
                   const SizedBox(height: AppSpacing.md),
                   HeatGridWidget(grid: grid, hue: entry.habit.hue),
                 ],
