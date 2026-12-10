@@ -5,17 +5,49 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.view.View
 import android.widget.RemoteViews
-import es.antonborri.home_widget.HomeWidgetPlugin
 import es.antonborri.home_widget.HomeWidgetProvider
+
+/**
+ * Row ids, one entry per slot. A list rather than five copies of the same block: the
+ * widget shows at most [SLOT_COUNT] habits and the loop is the whole point.
+ *
+ * (A local `data class` would have been tidier than three parallel arrays, but Kotlin
+ * does not allow a `data class` declared inside a function.)
+ */
+private val ROW_IDS = intArrayOf(
+    R.id.widget_row_1,
+    R.id.widget_row_2,
+    R.id.widget_row_3,
+    R.id.widget_row_4,
+    R.id.widget_row_5,
+)
+
+private val ROW_TEXT_IDS = intArrayOf(
+    R.id.widget_row_1_text,
+    R.id.widget_row_2_text,
+    R.id.widget_row_3_text,
+    R.id.widget_row_4_text,
+    R.id.widget_row_5_text,
+)
+
+private val ROW_CHECK_IDS = intArrayOf(
+    R.id.widget_row_1_check,
+    R.id.widget_row_2_check,
+    R.id.widget_row_3_check,
+    R.id.widget_row_4_check,
+    R.id.widget_row_5_check,
+)
+
+private const val SLOT_COUNT = 5
 
 /**
  * The home-screen widget: today's habits, and whether each is done.
  *
  * A [HomeWidgetProvider] subclass rather than a plain AppWidgetProvider, so the data
  * comes from the same SharedPreferences the Dart side writes with `saveWidgetData`.
- * Nothing is queried natively: the app has already computed "what is due today" using
- * the same rules the list uses, and re-deriving it here would be a second
- * implementation to keep in step.
+ * Nothing is queried natively: the app has already decided what is due today using the
+ * same rules the list uses, and re-deriving it here would be a second implementation
+ * to keep in step.
  */
 class HabitWidgetProvider : HomeWidgetProvider() {
 
@@ -28,12 +60,15 @@ class HabitWidgetProvider : HomeWidgetProvider() {
         appWidgetIds.forEach { widgetId ->
             val views = RemoteViews(context.packageName, R.layout.habit_widget)
 
-            // Null means the app has never written anything — a first launch before
-            // any habit exists. Show a prompt rather than an empty frame.
+            // Empty means the app has never written anything — a first launch before
+            // any habit exists. Say so rather than render an empty frame.
             val title = widgetData.getString("widget_title", null)
             if (title.isNullOrEmpty()) {
                 views.setTextViewText(R.id.widget_title, context.getString(R.string.app_name))
-                views.setTextViewText(R.id.widget_empty, "No habits yet")
+                views.setTextViewText(
+                    R.id.widget_empty,
+                    context.getString(R.string.widget_no_habits),
+                )
                 views.setViewVisibility(R.id.widget_empty, View.VISIBLE)
                 views.setViewVisibility(R.id.widget_rows, View.GONE)
             } else {
@@ -41,27 +76,21 @@ class HabitWidgetProvider : HomeWidgetProvider() {
                 views.setViewVisibility(R.id.widget_empty, View.GONE)
                 views.setViewVisibility(R.id.widget_rows, View.VISIBLE)
 
-                // Up to five rows; more than that is unreadable at widget size.
-                data class Slot(val row: Int, val text: Int, val check: Int, val index: Int)
-
-                val slots = listOf(
-                    Slot(R.id.widget_row_1, R.id.widget_row_1_text, R.id.widget_row_1_check, 1),
-                    Slot(R.id.widget_row_2, R.id.widget_row_2_text, R.id.widget_row_2_check, 2),
-                    Slot(R.id.widget_row_3, R.id.widget_row_3_text, R.id.widget_row_3_check, 3),
-                    Slot(R.id.widget_row_4, R.id.widget_row_4_text, R.id.widget_row_4_check, 4),
-                    Slot(R.id.widget_row_5, R.id.widget_row_5_text, R.id.widget_row_5_check, 5),
-                )
-                slots.forEach { slot ->
-                    val name = widgetData.getString("widget_habit_${slot.index}_name", null)
+                for (index in 0 until SLOT_COUNT) {
+                    val slot = index + 1
+                    val name = widgetData.getString("widget_habit_${slot}_name", null)
                     if (name.isNullOrEmpty()) {
-                        views.setViewVisibility(slot.row, View.GONE)
+                        views.setViewVisibility(ROW_IDS[index], View.GONE)
                     } else {
-                        val done = widgetData.getBoolean("widget_habit_${slot.index}_done", false)
-                        views.setViewVisibility(slot.row, View.VISIBLE)
+                        val done = widgetData.getBoolean("widget_habit_${slot}_done", false)
+                        views.setViewVisibility(ROW_IDS[index], View.VISIBLE)
                         // Text on the TextView, visibility on the row: setting text on a
                         // LinearLayout throws at runtime.
-                        views.setTextViewText(slot.text, name)
-                        views.setTextViewText(slot.check, if (done) "\u2713" else "\u00B7")
+                        views.setTextViewText(ROW_TEXT_IDS[index], name)
+                        views.setTextViewText(
+                            ROW_CHECK_IDS[index],
+                            if (done) "\u2713" else "\u00B7",
+                        )
                     }
                 }
             }
