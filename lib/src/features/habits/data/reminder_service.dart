@@ -90,15 +90,29 @@ final class ReminderService {
     if (!isAvailable) {
       return false;
     }
+    final IOSFlutterLocalNotificationsPlugin? ios = _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    if (ios != null) {
+      // iOS has no exact-alarm equivalent: a reminder repeats at a wall-clock time and
+      // the system decides when to deliver it.
+      return await ios.requestPermissions(
+            alert: true,
+            badge: true,
+            sound: true,
+          ) ??
+          false;
+    }
+
     final AndroidFlutterLocalNotificationsPlugin? android = _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >();
     if (android == null) {
-      // Not Android (or no platform implementation): treat as granted and let the
-      // platform decide. Silence here would be a lie on Android, which is why the
-      // branch above is explicit.
-      return true;
+      // Neither platform implementation: there is nothing to request, and claiming
+      // success would put a toggle in front of a reminder that can never fire.
+      return false;
     }
     final bool granted =
         await android.requestNotificationsPermission() ?? false;
