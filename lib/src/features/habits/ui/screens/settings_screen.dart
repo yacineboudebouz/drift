@@ -18,6 +18,7 @@ import '../../../../shared/widgets/app_dialog.dart';
 import '../../../../shared/widgets/app_info_dialog.dart';
 import '../../../../shared/widgets/app_surface.dart';
 import '../../../../shared/widgets/app_circle_action.dart';
+import '../../../../shared/widgets/drift_logo.dart';
 import '../providers/archive_provider.dart';
 import './archive_screen.dart';
 import './categories_screen.dart';
@@ -419,13 +420,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                   ),
                   if (_version != null) ...<Widget>[
-                    const SizedBox(height: AppSpacing.sm),
+                    const SizedBox(height: AppSpacing.md),
                     Center(
-                      child: Text(
-                        AppStrings.versionLine(_version!),
-                        style: text.bodySmall?.copyWith(
-                          color: palette.onSurfaceMuted,
-                        ),
+                      child: Column(
+                        children: <Widget>[
+                          const DriftLogo(size: 30),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            AppStrings.versionLine(_version!),
+                            style: text.bodySmall?.copyWith(
+                              color: palette.onSurfaceMuted,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],

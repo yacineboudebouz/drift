@@ -13,6 +13,7 @@ import '../../../../shared/content/app_dates.dart';
 import '../../../../shared/content/app_strings.dart';
 import '../../../../shared/design/design.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../shared/widgets/drift_logo.dart';
 import '../../../../shared/widgets/app_circle_action.dart';
 import '../../../../shared/widgets/app_dialog.dart';
 import '../../../../shared/widgets/app_text_action.dart';
@@ -415,21 +416,7 @@ class ShareBrandMark extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Container(
-            width: 12,
-            height: 12,
-            decoration: const BoxDecoration(
-              color: Color(0xFFF5D33A),
-              // The card's brand mark, not a status dot.
-              // unslop-anything-ignore status-dot
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.check_rounded,
-              size: 9,
-              color: Color(0xFF0D0F11),
-            ),
-          ),
+          const DriftLogo(size: 16),
           const SizedBox(width: 3),
           Text(
             AppStrings.appName,

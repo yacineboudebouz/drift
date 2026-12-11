@@ -10,10 +10,10 @@ import 'package:flutter/painting.dart' show TextStyle;
 /// depends on a network fetch — `google_fonts` downloads at runtime, which
 /// breaks offline-first and leaks a request.
 ///
-/// The families are declared as names only. Until the OFL files land in
-/// `assets/fonts/` and are declared in `pubspec.yaml`, Flutter silently falls
-/// back to the platform default — the layout must not depend on which face
-/// actually rendered, so nothing here is sized to a specific font's metrics.
+/// All three faces are bundled in `assets/fonts/` (OFL, offline — never a
+/// runtime fetch). Arabic glyphs fall back per-character to IBM Plex Sans
+/// Arabic, Archivo's matching grotesk companion, so the same styles render
+/// both scripts without a locale branch anywhere.
 abstract final class AppFontFamilies {
   /// Variable grotesk used for numerals and titles. Carries a `wdth` axis.
   static const String display = 'Archivo';
@@ -22,10 +22,12 @@ abstract final class AppFontFamilies {
   static const String body = 'Archivo';
 
   /// Data face: dates, counts, eyebrows like `DAY` or `WEEK 24`.
-  static const String data = 'GeistMono';
+  static const String data = 'IBM Plex Mono';
 
-  /// Used only when the bundled face is absent (tests, cold start, web).
+  /// Arabic first: Archivo has no Arabic glyphs, so Arabic text lands on
+  /// its companion face before the platform defaults.
   static const List<String> fallback = <String>[
+    'IBM Plex Sans Arabic',
     'Roboto',
     'Helvetica Neue',
     'Arial',

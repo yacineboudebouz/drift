@@ -6,6 +6,7 @@ import '../../../../shared/content/app_dates.dart';
 import '../../../../shared/content/app_strings.dart';
 import '../../../../shared/design/design.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../shared/widgets/drift_logo.dart';
 import '../../../../shared/widgets/widgets.dart';
 import '../../domain/domain.dart';
 import '../state/completion_controller.dart';
@@ -231,15 +232,7 @@ class TodayWordmark extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Container(
-          width: 22,
-          height: 22,
-          decoration: BoxDecoration(
-            color: palette.warning,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(AppIcons.check, size: 13, color: palette.onWarning),
-        ),
+        const DriftLogo(size: 26),
         const SizedBox(width: AppSpacing.xs),
         Text(
           AppStrings.appName,
