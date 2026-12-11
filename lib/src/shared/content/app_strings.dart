@@ -169,6 +169,9 @@ abstract final class AppStrings {
   static const String layoutList = 'List';
   static const String layoutGrid = 'Grid';
   static const String layoutAgenda = 'Agenda';
+  static const String shareProgress = 'Share Progress';
+  static const String habitsColumn = 'Habits';
+  static const String shareCardTone = 'Card tone';
   static const String shareCard = 'Share a card';
   static const String shareCardBody =
       'A picture of this month. Nothing leaves the device until you share it.';

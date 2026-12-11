@@ -14,16 +14,16 @@ import '../../../shared/content/app_strings.dart';
 import '../../../shared/design/design.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_dialog.dart';
-import '../../../shared/widgets/app_pill.dart';
 import '../../../shared/widgets/app_text_action.dart';
 import '../domain/domain.dart';
 import 'day_agenda_provider.dart';
 
-/// A month or a year as an image.
+/// Share Progress, laid out the way the reference app does it.
 ///
-/// The card is deliberately **not** fitted to a fixed box. It is as tall as its content:
-/// a card for two habits should be two rows tall, not a two-row chart marooned in empty
-/// space. Share sheets crop, they do not letterbox.
+/// A coloured **plate** with a card inside it, and three rows of controls under the preview:
+/// period and month navigator, habit selection and aspect, light/dark and plate colour. The
+/// card is a dense table — a weekday column, day numbers, then one row of small squares per
+/// habit — because that is what makes a month's worth of data readable at share size.
 class ShareCardScreen extends ConsumerStatefulWidget {
   const ShareCardScreen({super.key});
 
@@ -35,12 +35,11 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
   final GlobalKey _boundary = GlobalKey();
 
   ShareCardPeriod _period = ShareCardPeriod.month;
-  Color? _background;
+  CardShape _shape = CardShape.fit;
+  bool _isLightCard = true;
+  int _plateIndex = 0;
   Set<String>? _selectedIds;
-
-  /// The month being shown, as its first day.
   Day? _month;
-
   bool _isSharing = false;
   String? _error;
 
@@ -59,7 +58,6 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
               const <HabitDayEntry>[])
         entry.habit.id: entry.history,
     };
-
     _selectedIds ??= habits.map((Habit habit) => habit.id).toSet();
     final List<Habit> chosen = habits
         .where((Habit habit) => _selectedIds!.contains(habit.id))
@@ -79,109 +77,62 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
           children: <Widget>[
             ShareCardHeader(
               onClose: () => Navigator.of(context).pop(),
-              onPrevious: _period == ShareCardPeriod.month
-                  ? () => setState(() => _month = _shiftMonth(-1))
-                  : null,
-              // Forward stops at the current month: a card about a month that has not
-              // happened would be a grid of nothing.
-              onNext:
-                  _period == ShareCardPeriod.month &&
-                      !_shiftMonth(1).isAfter(
-                        Day(today.year, today.month, 1),
-                      )
-                  ? () => setState(() => _month = _shiftMonth(1))
-                  : null,
-              label: _period == ShareCardPeriod.month
-                  ? '${AppDates.monthLong(_month!)} ${_month!.year}'
-                  : '${_month!.year}',
+              title: AppStrings.shareProgress,
             ),
             Expanded(
-              child: card.isEmpty || !card.hasActivity
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.xl),
-                        child: Text(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.md,
+                  ),
+                  child: card.habitCount == 0
+                      ? Text(
                           AppStrings.shareCardEmpty,
                           textAlign: TextAlign.center,
                           style: text.bodyMedium?.copyWith(
                             color: palette.onSurfaceMuted,
                           ),
-                        ),
-                      ),
-                    )
-                  : SingleChildScrollView(
-                      padding: const EdgeInsets.all(AppSpacing.lg),
-                      child: Center(
-                        child: RepaintBoundary(
-                          key: _boundary,
-                          child: ShareCardView(
-                            card: card,
-                            period: _period,
-                            background: _background,
+                        )
+                      : CardShapeBox(
+                          shape: _shape,
+                          child: RepaintBoundary(
+                            key: _boundary,
+                            child: ShareProgressCard(
+                              card: card,
+                              period: _period,
+                              plate: SharePlate.colours[_plateIndex],
+                              isLightCard: _isLightCard,
+                            ),
                           ),
                         ),
-                      ),
-                    ),
+                ),
+              ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.sm,
-                AppSpacing.lg,
-                AppSpacing.lg,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      AppPill(
-                        label: AppStrings.sharePeriodMonth,
-                        isSelected: _period == ShareCardPeriod.month,
-                        onTap: () => setState(() {
-                          _period = ShareCardPeriod.month;
-                        }),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      AppPill(
-                        label: AppStrings.sharePeriodYear,
-                        isSelected: _period == ShareCardPeriod.year,
-                        onTap: () => setState(() {
-                          _period = ShareCardPeriod.year;
-                        }),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      AppPill(
-                        label: AppStrings.shareHabits(chosen.length),
-                        onTap: habits.isEmpty
-                            ? null
-                            : () => _pickHabits(context, habits),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  CardColourRow(
-                    selected: _background,
-                    onSelected: (Color? colour) =>
-                        setState(() => _background = colour),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  if (_error != null) ...<Widget>[
-                    Text(
-                      _error!,
-                      style: text.bodySmall?.copyWith(color: palette.danger),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                  ],
-                  AppButton(
-                    label: AppStrings.share,
-                    isBusy: _isSharing,
-                    onPressed: card.hasActivity ? _share : null,
-                  ),
-                ],
-              ),
+            ShareControls(
+              period: _period,
+              shape: _shape,
+              isLightCard: _isLightCard,
+              plateIndex: _plateIndex,
+              monthLabel: _period == ShareCardPeriod.month
+                  ? '${AppDates.monthShort(_month!)} ${_month!.year}'
+                  : '${_month!.year}',
+              habitCount: chosen.length,
+              canGoForward: !_shiftMonth(1).isAfter(Day(today.year, today.month, 1)),
+              isSharing: _isSharing,
+              canShare: card.hasActivity,
+              error: _error,
+              onPreviousMonth: () => setState(() => _month = _shiftMonth(-1)),
+              onNextMonth: () => setState(() => _month = _shiftMonth(1)),
+              onPeriod: (ShareCardPeriod period) =>
+                  setState(() => _period = period),
+              onShape: (CardShape shape) => setState(() => _shape = shape),
+              onToggleLight: () => setState(() => _isLightCard = !_isLightCard),
+              onPlate: (int index) => setState(() => _plateIndex = index),
+              onHabits: habits.isEmpty
+                  ? null
+                  : () => _pickHabits(context, habits),
+              onShare: _share,
             ),
           ],
         ),
@@ -197,10 +148,8 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
   Future<void> _pickHabits(BuildContext context, List<Habit> habits) async {
     final Set<String>? picked = await showAppDialog<Set<String>>(
       context: context,
-      builder: (BuildContext context) => HabitPickerDialog(
-        habits: habits,
-        selected: _selectedIds ?? <String>{},
-      ),
+      builder: (BuildContext context) =>
+          HabitPickerDialog(habits: habits, selected: _selectedIds ?? <String>{}),
     );
     if (picked == null || !mounted) {
       return;
@@ -223,7 +172,6 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
       if (boundary == null) {
         throw StateError('no boundary');
       }
-      // 3× for a share sheet: at 1× the text is soft on a high-density display.
       final ui.Image image = await boundary.toImage(pixelRatio: 3);
       final ByteData? bytes = await image.toByteData(
         format: ui.ImageByteFormat.png,
@@ -231,15 +179,13 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
       if (bytes == null) {
         throw StateError('no png');
       }
-
       final Directory temp = await getTemporaryDirectory();
       final File file = File('${temp.path}/drift-card.png');
       await file.writeAsBytes(bytes.buffer.asUint8List(), flush: true);
-
       await SharePlus.instance.share(
         ShareParams(
           files: <XFile>[XFile(file.path)],
-          subject: AppStrings.shareCard,
+          subject: AppStrings.shareProgress,
         ),
       );
     } on Object catch (error) {
@@ -255,353 +201,675 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
   }
 }
 
-/// The image itself: a month grid, or a year in the GitHub shape.
-class ShareCardView extends StatelessWidget {
-  const ShareCardView({
+/// The plate colours, in the reference's order: default, blue, green, pink, grey, white, black.
+abstract final class SharePlate {
+  static const List<Color?> colours = <Color?>[
+    null,
+    Color(0xFF2F81F7),
+    Color(0xFF3FB950),
+    Color(0xFFF0468C),
+    Color(0xFF8B949E),
+    Color(0xFFFFFFFF),
+    Color(0xFF11151A),
+  ];
+}
+
+/// What the card is shaped like. `fit` wraps the content, like the reference default.
+enum CardShape {
+  fit('Fit'),
+  portrait('9:16'),
+  square('1:1');
+
+  const CardShape(this.label);
+
+  final String label;
+
+  double? get ratio => switch (this) {
+    CardShape.fit => null,
+    CardShape.portrait => 9 / 16,
+    CardShape.square => 1,
+  };
+}
+
+/// Applies the aspect choice, or lets the card size itself.
+class CardShapeBox extends StatelessWidget {
+  const CardShapeBox({super.key, required this.shape, required this.child});
+
+  final CardShape shape;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final double? ratio = shape.ratio;
+    if (ratio == null) {
+      return child;
+    }
+    return AspectRatio(aspectRatio: ratio, child: child);
+  }
+}
+
+/// The image: a plate, and a card inside it.
+class ShareProgressCard extends StatelessWidget {
+  const ShareProgressCard({
     super.key,
     required this.card,
     required this.period,
-    this.background,
+    required this.plate,
+    required this.isLightCard,
   });
 
   final ShareCardData card;
   final ShareCardPeriod period;
-  final Color? background;
+  final Color? plate;
+  final bool isLightCard;
 
   @override
   Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-    final TextTheme theme = Theme.of(context).textTheme;
-
-    // Text and rules follow the card, not the app: a bone card with dark-app text would be
-    // unreadable, and the card has to stand on its own once shared.
-    final Color fill = background ?? palette.background;
-    final bool isLight =
-        ThemeData.estimateBrightnessForColor(fill) == Brightness.light;
-    final Color ink = isLight
+    final Color plateColour = plate ?? const Color(0xFF5C7C88);
+    final Color cardColour = isLightCard
+        ? const Color(0xFFFFFFFF)
+        : const Color(0xFF15181D);
+    final Color ink = isLightCard
         ? const Color(0xFF0D0F11)
         : const Color(0xFFECEEF1);
-    final Color muted =
-        isLight ? const Color(0xFF5C636B) : const Color(0xFF9BA3AD);
-    final TextTheme text = theme.apply(bodyColor: ink, displayColor: ink);
+    final Color muted = isLightCard
+        ? const Color(0xFF8A9199)
+        : const Color(0xFF7B838D);
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: fill,
-        borderRadius: AppRadii.xlAll,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+    final Day month = Day(card.year, card.month, 1);
+
+    return Container(
+      color: plateColour,
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      child: Container(
+        decoration: BoxDecoration(
+          color: cardColour,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  card.isYear
+                  period == ShareCardPeriod.year
                       ? '${card.year}'
-                      : AppDates.monthLong(Day(card.year, card.month, 1)),
-                  style: text.titleLarge,
+                      : AppDates.monthLong(month),
+                  style: TextStyle(
+                    color: ink,
+                    fontSize: 26,
+                    height: 1.05,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.8,
+                  ),
                 ),
-                if (!card.isYear)
+                if (period == ShareCardPeriod.month)
                   Padding(
-                    padding: const EdgeInsets.only(left: AppSpacing.sm),
+                    padding: const EdgeInsets.only(left: 3, top: 3),
                     child: Text(
-                      '${card.year}',
-                      style: text.bodySmall?.copyWith(color: muted),
+                      "'${card.year % 100}",
+                      style: TextStyle(
+                        color: muted,
+                        fontSize: 15,
+                        height: 1.05,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 const Spacer(),
-                Text(
-                  AppStrings.appName,
-                  style: text.labelSmall?.copyWith(color: muted),
-                ),
+                ShareBrandMark(ink: ink),
               ],
             ),
-            const SizedBox(height: AppSpacing.md),
-            if (card.isYear)
-              YearGrid(card: card, ink: ink, muted: muted)
-            else
-              MonthGrid(card: card, muted: muted, ink: ink),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              AppStrings.shareCardFooter(card.habitCount),
-              style: text.bodySmall?.copyWith(color: muted),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// One square per day of the month, one row per habit.
-///
-/// The row is as wide as the month is long: a 31-day month has 31 squares, February has 28
-/// or 29. Padding the short months with blanks would be a lie about how many days there
-/// were.
-class MonthGrid extends StatelessWidget {
-  const MonthGrid({
-    super.key,
-    required this.card,
-    required this.muted,
-    required this.ink,
-  });
-
-  final ShareCardData card;
-  final Color muted;
-
-  /// The card's own ink, so an empty day is visible on graphite *and* on bone. The app's
-  /// sunken background is only right for one of those.
-  final Color ink;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        for (final ShareCardRow row in card.rows)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: Row(
+            const SizedBox(height: 12),
+            // The header column is 64 wide in every row, so the day numbers sit over the
+            // cells instead of over the habit names.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: <Widget>[
                 SizedBox(
-                  width: 92,
+                  width: 64,
                   child: Text(
-                    row.title,
-                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    AppStrings.habitsColumn.toUpperCase(),
+                    style: TextStyle(
+                      color: muted,
+                      fontSize: 6.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.4,
+                    ),
                   ),
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                for (final double intensity in row.intensities)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 3),
-                    child: SizedBox(
-                      width: 12,
-                      height: 12,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: intensity <= 0
-                              ? ink.withValues(alpha: 0.14)
-                              : context.habitRampFor(row.hue).stepAt(
-                                  (intensity *
-                                              context
-                                                  .habitRampFor(row.hue)
-                                                  .length)
-                                          .ceil()
-                                          .clamp(
-                                            1,
-                                            context.habitRampFor(row.hue).length,
-                                          ) -
-                                      1,
-                                ),
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
-                    ),
-                  ),
+                Expanded(
+                  child: DayNumberHeader(card: card, period: period, muted: muted),
+                ),
               ],
             ),
-          ),
-      ],
-    );
-  }
-}
-
-/// The year, in the shape everyone already knows how to read.
-///
-/// Weeks are columns, weekdays are rows, and each cell is how much of that day's habits
-/// were done. Neutral ink rather than a hue: the cell is an aggregate across habits, so it
-/// does not belong to any one of them.
-class YearGrid extends StatelessWidget {
-  const YearGrid({
-    super.key,
-    required this.card,
-    required this.ink,
-    required this.muted,
-  });
-
-  final ShareCardData card;
-  final Color ink;
-  final Color muted;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    const double cell = 9;
-    const double gap = 3;
-
-    final List<int> header = ShareCardRules.weekdayHeader(card.yearStart);
-    final Day firstColumn = card.yearStart.startOfWeek(header.first);
-    final int columns = ShareCardRules.yearWeekColumns(
-      card.yearStart,
-      weekStartDay: header.first,
-    );
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        // Weekday rows, named on the left like GitHub does.
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            SizedBox(
-              width: 26,
-              child: Column(
-                children: <Widget>[
-                  for (int row = 0; row < 7; row++)
-                    SizedBox(
-                      height: cell + gap,
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: Text(
-                          // Only alternate days are labelled; seven labels is noise.
-                          row.isEven
-                              ? AppDates.weekdayLetter(header[row])
-                              : '',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: muted,
-                            fontSize: 8,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
+            const SizedBox(height: 2),
+            for (final ShareCardRow row in card.rows)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: ShareCardHabitRow(row: row, period: period, muted: muted),
               ),
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                for (int row = 0; row < 7; row++)
-                  Row(
-                    children: <Widget>[
-                      for (int column = 0; column < columns; column++)
-                        Padding(
-                          padding: const EdgeInsets.only(right: gap),
-                          child: SizedBox(
-                            width: cell,
-                            height: cell,
-                            child: _cell(
-                              firstColumn.addDays(column * 7 + row),
-                              ink,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-              ],
-            ),
+            const SizedBox(height: 6),
           ],
         ),
-      ],
-    );
-  }
-
-  Widget _cell(Day day, Color ink) {
-    // Days outside the year are blank, not empty — a card should not imply a score for
-    // last December.
-    if (day.year != card.year) {
-      return const SizedBox.shrink();
-    }
-    final int index = day.daysSince(card.yearStart);
-    if (index < 0 || index >= card.yearIntensities.length) {
-      return const SizedBox.shrink();
-    }
-    final double intensity = card.yearIntensities[index];
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: intensity <= 0
-            ? ink.withValues(alpha: 0.08)
-            : ink.withValues(alpha: 0.25 + 0.75 * intensity),
-        borderRadius: BorderRadius.circular(2),
       ),
     );
   }
 }
 
-/// Background choices for the card.
-class CardColourRow extends StatelessWidget {
-  const CardColourRow({
+/// The brand mark, top-right of the card.
+class ShareBrandMark extends StatelessWidget {
+  const ShareBrandMark({super.key, required this.ink});
+
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Container(
+          width: 12,
+          height: 12,
+          decoration: const BoxDecoration(
+            color: Color(0xFFF5D33A),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            Icons.check_rounded,
+            size: 9,
+            color: Color(0xFF0D0F11),
+          ),
+        ),
+        const SizedBox(width: 3),
+        Text(
+          AppStrings.appName,
+          style: TextStyle(
+            color: ink,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.2,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Weekday letters over day numbers, one per day of the month.
+class DayNumberHeader extends StatelessWidget {
+  const DayNumberHeader({
     super.key,
-    required this.selected,
-    required this.onSelected,
+    required this.card,
+    required this.period,
+    required this.muted,
   });
 
-  final Color? selected;
-  final ValueChanged<Color?> onSelected;
+  final ShareCardData card;
+  final ShareCardPeriod period;
+  final Color muted;
 
-  static const List<Color?> _options = <Color?>[
-    null,
-    Color(0xFF0E1013),
-    Color(0xFF1B1F25),
-    Color(0xFF2A2F36),
-    Color(0xFFF2F3F1),
-    Color(0xFFE9EBE8),
-  ];
+  @override
+  Widget build(BuildContext context) {
+    if (period == ShareCardPeriod.year) {
+      return Row(
+        children: <Widget>[
+          for (int index = 1; index <= 12; index++)
+            Expanded(
+              child: Center(
+                child: Text(
+                  AppDates.monthShort(Day(card.year, index, 1)).substring(0, 1),
+                  style: TextStyle(color: muted, fontSize: 6.5),
+                ),
+              ),
+            ),
+        ],
+      );
+    }
+
+    final Day first = Day(card.year, card.month, 1);
+    return Column(
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            for (int index = 0; index < card.daysInMonth; index++)
+              Expanded(
+                child: Center(
+                  child: Text(
+                    AppDates.weekdayLetter(first.addDays(index).weekday),
+                    style: TextStyle(color: muted, fontSize: 5.5),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        Row(
+          children: <Widget>[
+            for (int index = 0; index < card.daysInMonth; index++)
+              Expanded(
+                child: Center(
+                  child: Text(
+                    '${index + 1}',
+                    style: TextStyle(color: muted, fontSize: 5.5),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// One habit: its name, then a square per day.
+class ShareCardHabitRow extends StatelessWidget {
+  const ShareCardHabitRow({
+    super.key,
+    required this.row,
+    required this.period,
+    required this.muted,
+  });
+
+  final ShareCardRow row;
+  final ShareCardPeriod period;
+  final Color muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final HabitColorRamp ramp = context.habitRampFor(row.hue);
+
+    return Row(
+      children: <Widget>[
+        SizedBox(
+          width: 64,
+          child: Row(
+            children: <Widget>[
+              Container(
+                width: 5,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: ramp.accent,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 2),
+              Expanded(
+                child: Text(
+                  row.title,
+                  style: TextStyle(color: muted, fontSize: 7),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: Row(
+            children: <Widget>[
+              for (int index = 0; index < row.intensities.length; index++)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 0.6),
+                    child: AspectRatio(
+                      aspectRatio: 1,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: _colourFor(row, ramp, index),
+                          borderRadius: BorderRadius.circular(1.5),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Color _colourFor(ShareCardRow row, HabitColorRamp ramp, int index) {
+    final double intensity = row.intensities[index];
+    if (intensity <= 0) {
+      // The reference leaves a missed day as a hollow outline rather than a filled block.
+      return ramp.accent.withValues(alpha: 0.12);
+    }
+    final int step = (intensity * ramp.length).ceil().clamp(1, ramp.length) - 1;
+    return ramp.stepAt(step);
+  }
+}
+
+/// The controls, in the reference's three rows.
+class ShareControls extends StatelessWidget {
+  const ShareControls({
+    super.key,
+    required this.period,
+    required this.shape,
+    required this.isLightCard,
+    required this.plateIndex,
+    required this.monthLabel,
+    required this.habitCount,
+    required this.canGoForward,
+    required this.isSharing,
+    required this.canShare,
+    required this.onPreviousMonth,
+    required this.onNextMonth,
+    required this.onPeriod,
+    required this.onShape,
+    required this.onToggleLight,
+    required this.onPlate,
+    required this.onHabits,
+    required this.onShare,
+    this.error,
+  });
+
+  final ShareCardPeriod period;
+  final CardShape shape;
+  final bool isLightCard;
+  final int plateIndex;
+  final String monthLabel;
+  final int habitCount;
+  final bool canGoForward;
+  final bool isSharing;
+  final bool canShare;
+  final VoidCallback onPreviousMonth;
+  final VoidCallback onNextMonth;
+  final ValueChanged<ShareCardPeriod> onPeriod;
+  final ValueChanged<CardShape> onShape;
+  final VoidCallback onToggleLight;
+  final ValueChanged<int> onPlate;
+  final VoidCallback? onHabits;
+  final VoidCallback onShare;
+  final String? error;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: <Widget>[
-        for (final Color? option in _options)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-            child: Semantics(
-              button: true,
-              selected: option == selected,
-              label: option == null ? 'App background' : 'Background',
-              excludeSemantics: true,
-              child: GestureDetector(
-                onTap: () => onSelected(option),
-                behavior: HitTestBehavior.opaque,
-                child: Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    color: option ?? palette.background,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: option == selected
-                          ? palette.onSurface
-                          : palette.border,
-                      width: option == selected
-                          ? AppSizes.borderStrong
-                          : AppSizes.hairline,
-                    ),
-                  ),
+    final TextTheme text = Theme.of(context).textTheme;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.md,
+        AppSpacing.md,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              ControlButton(
+                icon: period == ShareCardPeriod.month
+                    ? Icons.calendar_view_month_rounded
+                    : Icons.calendar_today_rounded,
+                label: period == ShareCardPeriod.month
+                    ? AppStrings.sharePeriodMonth
+                    : AppStrings.sharePeriodYear,
+                onPressed: () => onPeriod(
+                  period == ShareCardPeriod.month
+                      ? ShareCardPeriod.year
+                      : ShareCardPeriod.month,
                 ),
               ),
+              const Spacer(),
+              MonthNavigator(
+                label: monthLabel,
+                onPrevious: onPreviousMonth,
+                onNext: canGoForward ? onNextMonth : null,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: <Widget>[
+              ControlButton(
+                icon: Icons.format_list_bulleted_rounded,
+                label: '${AppStrings.shareHabits} ($habitCount)',
+                onPressed: onHabits,
+              ),
+              const Spacer(),
+              for (final CardShape option in CardShape.values) ...<Widget>[
+                ShapeButton(
+                  label: option.label,
+                  isSelected: shape == option,
+                  onPressed: () => onShape(option),
+                ),
+                if (option != CardShape.values.last)
+                  const SizedBox(width: AppSpacing.xs),
+              ],
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: <Widget>[
+              ControlButton(
+                icon: isLightCard
+                    ? Icons.light_mode_rounded
+                    : Icons.dark_mode_rounded,
+                label: AppStrings.shareCardTone,
+                onPressed: onToggleLight,
+                isSquare: true,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              for (int index = 0; index < SharePlate.colours.length; index++)
+                Padding(
+                  padding: const EdgeInsets.only(right: AppSpacing.sm),
+                  child: PlateSwatch(
+                    colour: SharePlate.colours[index] ??
+                        const Color(0xFF5C7C88),
+                    isSelected: plateIndex == index,
+                    onPressed: () => onPlate(index),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          if (error != null) ...<Widget>[
+            Text(
+              error!,
+              style: text.bodySmall?.copyWith(color: palette.danger),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          AppButton(
+            label: AppStrings.share,
+            isBusy: isSharing,
+            onPressed: canShare ? onShare : null,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A dark rounded control with an icon and a label.
+class ControlButton extends StatelessWidget {
+  const ControlButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.isSquare = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+  final bool isSquare;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme text = Theme.of(context).textTheme;
+
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        onTap: onPressed,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          height: 44,
+          width: isSquare ? 44 : null,
+          padding: isSquare
+              ? EdgeInsets.zero
+              : const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          decoration: BoxDecoration(
+            color: palette.surfaceElevated,
+            borderRadius: AppRadii.mdAll,
+            border: Border.all(color: palette.border, width: AppSizes.hairline),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Icon(icon, size: AppSizes.iconMd, color: palette.onSurface),
+              if (!isSquare) ...<Widget>[
+                const SizedBox(width: AppSpacing.sm),
+                Text(label, style: text.bodyLarge),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// ‹ Dec 2026 ›
+class MonthNavigator extends StatelessWidget {
+  const MonthNavigator({
+    super.key,
+    required this.label,
+    required this.onPrevious,
+    required this.onNext,
+  });
+
+  final String label;
+  final VoidCallback onPrevious;
+  final VoidCallback? onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme text = Theme.of(context).textTheme;
+
+    return Container(
+      height: 44,
+      decoration: BoxDecoration(
+        color: palette.surfaceElevated,
+        borderRadius: AppRadii.mdAll,
+        border: Border.all(color: palette.border, width: AppSizes.hairline),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          AppTextAction(label: '‹', onPressed: onPrevious),
+          Text(label, style: text.titleLarge?.copyWith(fontSize: 18)),
+          AppTextAction(label: '›', onPressed: onNext),
+        ],
+      ),
+    );
+  }
+}
+
+/// Fit / 9:16 / 1:1
+class ShapeButton extends StatelessWidget {
+  const ShapeButton({
+    super.key,
+    required this.label,
+    required this.isSelected,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool isSelected;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme text = Theme.of(context).textTheme;
+
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      child: GestureDetector(
+        onTap: onPressed,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: isSelected ? const Color(0xFF5C7C88) : palette.surfaceElevated,
+            borderRadius: AppRadii.mdAll,
+            border: Border.all(color: palette.border, width: AppSizes.hairline),
+          ),
+          child: Text(
+            label,
+            style: text.bodyLarge?.copyWith(
+              color: isSelected ? const Color(0xFF0D0F11) : palette.onSurface,
             ),
           ),
-      ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One plate colour.
+class PlateSwatch extends StatelessWidget {
+  const PlateSwatch({
+    super.key,
+    required this.colour,
+    required this.isSelected,
+    required this.onPressed,
+  });
+
+  final Color colour;
+  final bool isSelected;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: 'Card colour',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onPressed,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: colour,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: isSelected ? palette.onSurface : const Color(0x00000000),
+              width: 2,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
 
 class ShareCardHeader extends StatelessWidget {
-  const ShareCardHeader({
-    super.key,
-    required this.onClose,
-    required this.label,
-    this.onPrevious,
-    this.onNext,
-  });
+  const ShareCardHeader({super.key, required this.onClose, required this.title});
 
   final VoidCallback onClose;
-  final String label;
-  final VoidCallback? onPrevious;
-  final VoidCallback? onNext;
+  final String title;
 
   @override
   Widget build(BuildContext context) {
@@ -632,25 +900,7 @@ class ShareCardHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  AppStrings.shareCard,
-                  style: text.labelSmall?.copyWith(
-                    color: palette.onSurfaceMuted,
-                  ),
-                ),
-                Text(label, style: text.titleLarge),
-              ],
-            ),
-          ),
-          AppTextAction(
-            label: AppStrings.previous,
-            onPressed: onPrevious,
-          ),
-          AppTextAction(label: AppStrings.next, onPressed: onNext),
+          Text(title, style: text.titleLarge),
         ],
       ),
     );
