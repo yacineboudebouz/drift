@@ -1,5 +1,6 @@
 import '../../../shared/models/day.dart';
 import 'habit.dart';
+import 'habit_score.dart';
 import 'schedule_rules.dart';
 import 'streak.dart';
 
@@ -37,6 +38,8 @@ final class HabitStatistics {
     required this.currentStreak,
     required this.bestStreak,
     required this.slipDays,
+    required this.weekdayRates,
+    required this.scoreTrend,
   });
 
   /// Days the habit asked for something, since it started.
@@ -60,6 +63,19 @@ final class HabitStatistics {
   /// Slips, for a quit habit. Zero for everything else.
   final int slipDays;
 
+  /// Completion rate per ISO weekday, index 0 = Monday. Null where that weekday has too
+  /// few samples to say anything.
+  ///
+  /// This is the answer to "when am I actually good at this", which a single overall
+  /// percentage cannot give.
+  final List<double?> weekdayRates;
+
+  /// The score on each of the last [StatisticsRules.trendDays] days, oldest first.
+  ///
+  /// Only the days that can be scored, so a quota habit or a habit younger than a day
+  /// produces an empty list rather than a flat line at zero.
+  final List<({Day day, int score})> scoreTrend;
+
   double? get completionRate =>
       requiredDays == 0 ? null : completedDays / requiredDays;
 
@@ -77,6 +93,9 @@ abstract final class StatisticsRules {
   /// Without it, a habit that started on a Tuesday reports Tuesday as 100% and
   /// describes nothing.
   static const int minimumSamplesPerWeekday = 3;
+
+  /// How many days of score history the trend shows.
+  static const int trendDays = 14;
 
   static HabitStatistics build({
     required Habit habit,
@@ -159,6 +178,30 @@ abstract final class StatisticsRules {
         return a.month.compareTo(b.month);
       });
 
+    // Per-weekday rates for every day with enough samples, so the screen can show all
+    // seven rather than only the winner.
+    final List<double?> weekdayRates = <double?>[
+      for (int weekday = 1; weekday <= 7; weekday++)
+        requiredPerWeekday[weekday] >= minimumSamplesPerWeekday
+            ? completedPerWeekday[weekday] / requiredPerWeekday[weekday]
+            : null,
+    ];
+
+    // Score on each of the recent days: the shape of the last two weeks, which no single
+    // number can show.
+    final List<({Day day, int score})> trend = <({Day day, int score})>[];
+    for (int back = trendDays - 1; back >= 0; back--) {
+      final Day day = today.addDays(-back);
+      final HabitScore? score = ScoreRules.compute(
+        habit: habit,
+        logs: history,
+        today: day,
+      );
+      if (score != null) {
+        trend.add((day: day, score: score.value));
+      }
+    }
+
     final StreakResult streak = StreakRules.compute(
       habit: habit,
       logs: history,
@@ -176,6 +219,8 @@ abstract final class StatisticsRules {
       currentStreak: streak.current,
       bestStreak: streak.best,
       slipDays: slipDays,
+      weekdayRates: weekdayRates,
+      scoreTrend: trend,
     );
   }
 }

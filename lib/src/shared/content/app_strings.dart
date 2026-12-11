@@ -215,6 +215,9 @@ abstract final class AppStrings {
   static const String statBestStreak = 'Best streak';
   static const String statSlips = 'Slips';
   static const String statMonths = 'By month';
+  static const String statWeekdays = 'By weekday';
+  static const String statTrend = 'Last two weeks';
+  static const String statTrendEmpty = 'Not enough history yet.';
   static const String statEmpty =
       'Nothing to measure yet. Statistics appear once this habit has a few days.';
   static String statOfDays(int completed, int required) =>

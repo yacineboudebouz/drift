@@ -146,6 +146,47 @@ void main() {
     });
   });
 
+  group('weekday rates', () {
+    test('give all seven weekdays, not just the winner', () {
+      final HabitStatistics stats = build(
+        habit: aHabit(startDay: const Day(2026, 11, 16)),
+        history: everyDay(const Day(2026, 11, 16), today, ticked),
+      );
+      expect(stats.weekdayRates, hasLength(7));
+      expect(stats.weekdayRates.every((double? rate) => rate == 1), isTrue);
+    });
+
+    test('a weekday with too few samples is null, not zero', () {
+      final HabitStatistics stats = build(
+        habit: aHabit(startDay: const Day(2026, 12, 9)),
+        history: const <Day, DayLog>{},
+      );
+      expect(stats.weekdayRates.whereType<double>(), isEmpty);
+    });
+  });
+
+  group('score trend', () {
+    test('has one point per recent day that can be scored', () {
+      final HabitStatistics stats = build(
+        habit: aHabit(startDay: const Day(2026, 11, 1)),
+        history: everyDay(const Day(2026, 11, 1), today, ticked),
+      );
+      expect(stats.scoreTrend, hasLength(StatisticsRules.trendDays));
+      // Oldest first, ending today.
+      expect(stats.scoreTrend.last.day, today);
+      expect(stats.scoreTrend.last.score, 100);
+    });
+
+    test('a brand new habit still produces a point for today', () {
+      final HabitStatistics stats = build(
+        habit: aHabit(startDay: today),
+        history: logsOf(<Day, DayLog>{today: ticked}),
+      );
+      expect(stats.scoreTrend, hasLength(1));
+      expect(stats.scoreTrend.single.score, 100);
+    });
+  });
+
   group('streaks', () {
     test('match what the streak rules report', () {
       final Map<Day, DayLog> history = everyDay(

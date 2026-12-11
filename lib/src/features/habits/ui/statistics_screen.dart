@@ -185,6 +185,40 @@ class StatisticsBody extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.xl),
         Text(
+          AppStrings.statWeekdays,
+          style: text.labelSmall?.copyWith(color: palette.onSurfaceMuted),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        AppSurface(
+          child: Column(
+            children: <Widget>[
+              for (int index = 0; index < statistics.weekdayRates.length; index++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                  child: WeekdayBar(
+                    weekday: index + 1,
+                    rate: statistics.weekdayRates[index],
+                    accent: accent,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        Text(
+          AppStrings.statTrend,
+          style: text.labelSmall?.copyWith(color: palette.onSurfaceMuted),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        if (statistics.scoreTrend.isEmpty)
+          Text(
+            AppStrings.statTrendEmpty,
+            style: text.bodySmall?.copyWith(color: palette.onSurfaceMuted),
+          )
+        else
+          ScoreTrendBars(points: statistics.scoreTrend, accent: accent),
+        const SizedBox(height: AppSpacing.xl),
+        Text(
           AppStrings.statMonths,
           style: text.labelSmall?.copyWith(color: palette.onSurfaceMuted),
         ),
@@ -309,6 +343,130 @@ class StatisticsEmpty extends StatelessWidget {
           style: text.bodyMedium?.copyWith(color: palette.onSurfaceMuted),
           textAlign: TextAlign.center,
         ),
+      ),
+    );
+  }
+}
+
+/// One weekday's completion rate.
+///
+/// Seven of these answer "when am I good at this", which no single percentage can. A
+/// weekday without enough samples says so instead of drawing a misleading zero.
+class WeekdayBar extends StatelessWidget {
+  const WeekdayBar({
+    super.key,
+    required this.weekday,
+    required this.rate,
+    required this.accent,
+  });
+
+  final int weekday;
+  final double? rate;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme text = Theme.of(context).textTheme;
+
+    return Row(
+      children: <Widget>[
+        SizedBox(
+          width: 40,
+          child: Text(
+            AppDates.weekdayLong(weekday).substring(0, 3),
+            style: text.bodySmall?.copyWith(color: palette.onSurfaceMuted),
+          ),
+        ),
+        Expanded(
+          child: ClipRRect(
+            borderRadius: AppRadii.pillAll,
+            child: SizedBox(
+              height: 6,
+              child: ColoredBox(
+                color: palette.surfaceSunken,
+                child: FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: (rate ?? 0).clamp(0.0, 1.0),
+                  child: ColoredBox(color: accent),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        SizedBox(
+          width: 40,
+          child: Text(
+            rate == null ? AppStrings.noValue : AppDates.percent((rate! * 100).round()),
+            textAlign: TextAlign.end,
+            style: text.bodySmall?.copyWith(color: palette.onSurfaceMuted),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The shape of the score over the last two weeks.
+///
+/// A row of slim bars rather than a line: at fourteen points, bars read as a rhythm and a
+/// line reads as noise. Height is the score; a low bar is a bad week, visibly.
+class ScoreTrendBars extends StatelessWidget {
+  const ScoreTrendBars({super.key, required this.points, required this.accent});
+
+  final List<({Day day, int score})> points;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme text = Theme.of(context).textTheme;
+
+    return AppSurface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          SizedBox(
+            height: 72,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: <Widget>[
+                for (final ({Day day, int score}) point in points)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: accent.withValues(
+                            alpha: 0.25 + 0.75 * (point.score / 100),
+                          ),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                        child: SizedBox(height: 4 + 68 * (point.score / 100)),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: <Widget>[
+              Text(
+                '${AppDates.ordinal(points.first.day.day)} '
+                '${AppDates.monthShort(points.first.day)}',
+                style: text.bodySmall?.copyWith(color: palette.onSurfaceMuted),
+              ),
+              Text(
+                '${AppDates.ordinal(points.last.day.day)} '
+                '${AppDates.monthShort(points.last.day)}',
+                style: text.bodySmall?.copyWith(color: palette.onSurfaceMuted),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

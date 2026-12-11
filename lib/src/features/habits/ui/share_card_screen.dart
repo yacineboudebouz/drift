@@ -570,47 +570,51 @@ class _HabitPickerDialogState extends State<HabitPickerDialog> {
         children: <Widget>[
           Text(AppStrings.shareChooseHabits, style: text.titleLarge),
           const SizedBox(height: AppSpacing.sm),
-          Flexible(
-            child: SingleChildScrollView(
-              child: Column(
-                children: <Widget>[
-                  for (final Habit habit in widget.habits)
-                    InkWell(
-                      onTap: () => setState(() {
-                        if (!_chosen.remove(habit.id)) {
-                          _chosen.add(habit.id);
-                        }
-                      }),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: AppSpacing.sm,
-                        ),
-                        child: Row(
-                          children: <Widget>[
-                            Icon(
-                              _chosen.contains(habit.id)
-                                  ? Icons.check_box_rounded
-                                  : Icons.check_box_outline_blank_rounded,
-                              size: AppSizes.iconMd,
-                              color: _chosen.contains(habit.id)
-                                  ? context.habitRampFor(habit.hue).accent
-                                  : palette.onSurfaceMuted,
-                            ),
-                            const SizedBox(width: AppSpacing.md),
-                            Expanded(
-                              child: Text(
-                                habit.title,
-                                style: text.bodyMedium,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+          // A builder, not a mapped column: a dialog with thirty habits should not build
+          // thirty rows to show eight of them.
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 320),
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: widget.habits.length,
+              itemBuilder: (BuildContext context, int index) {
+                final Habit habit = widget.habits[index];
+                final bool isChosen = _chosen.contains(habit.id);
+                return InkWell(
+                  onTap: () => setState(() {
+                    if (!_chosen.remove(habit.id)) {
+                      _chosen.add(habit.id);
+                    }
+                  }),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.sm,
                     ),
-                ],
-              ),
+                    child: Row(
+                      children: <Widget>[
+                        Icon(
+                          isChosen
+                              ? Icons.check_box_rounded
+                              : Icons.check_box_outline_blank_rounded,
+                          size: AppSizes.iconMd,
+                          color: isChosen
+                              ? context.habitRampFor(habit.hue).accent
+                              : palette.onSurfaceMuted,
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Text(
+                            habit.title,
+                            style: text.bodyMedium,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
           ),
           const SizedBox(height: AppSpacing.md),
