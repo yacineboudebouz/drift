@@ -18,16 +18,15 @@ class WidgetSync extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.listen<AsyncValue<DayAgenda>>(dayAgendaProvider, (
-      AsyncValue<DayAgenda>? previous,
-      AsyncValue<DayAgenda> next,
+    ref.listen<DayAgenda?>(dayAgendaProvider, (
+      DayAgenda? previous,
+      DayAgenda? next,
     ) {
-      final DayAgenda? agenda = next.value;
-      if (agenda == null) {
+      if (next == null) {
         return;
       }
       final HabitWidgetService service = ref.read(habitWidgetServiceProvider);
-      service.update(agenda: agenda);
+      service.update(agenda: next);
     });
 
     return child;

@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/providers/reminder_providers.dart';
 import '../../data/services/reminder_service.dart';
 import '../../domain/domain.dart';
-import '../providers/day_agenda_provider.dart';
+import '../providers/habit_history_provider.dart';
 
 /// Keeps the device's scheduled reminders in step with the habits.
 ///

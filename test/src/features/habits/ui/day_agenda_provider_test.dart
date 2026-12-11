@@ -2,6 +2,8 @@ import 'package:drift/native.dart';
 import 'package:drift_app/src/features/habits/data/repositories/habit_repository.dart';
 import 'package:drift_app/src/features/habits/data/providers/habit_repository_providers.dart';
 import 'package:drift_app/src/features/habits/domain/domain.dart';
+import 'package:drift_app/src/features/habits/ui/providers/habit_history_provider.dart';
+import 'package:drift_app/src/features/habits/ui/state/today_holder.dart';
 import 'package:drift_app/src/features/habits/ui/providers/day_agenda_provider.dart';
 import 'package:drift_app/src/providers/database_provider.dart';
 import 'package:drift_app/src/shared/services/database/app_database.dart';
@@ -42,36 +44,29 @@ void main() {
   Future<void> settle([int ms = 120]) =>
       Future<void>.delayed(Duration(milliseconds: ms));
 
+  /// Waits for the history to arrive, then reads the synchronously derived agenda.
+  Future<DayAgenda> agendaOf(ProviderContainer container) async {
+    await container.read(habitHistoryProvider.future);
+    final DayAgenda? agenda = container.read(dayAgendaProvider);
+    expect(agenda, isNotNull);
+    return agenda!;
+  }
+
   test('the agenda drops a habit the moment it is archived', () async {
     final HabitRepository habits = container.read(habitRepositoryProvider);
     await habits.create(aHabit());
 
-    final List<DayAgenda> emitted = <DayAgenda>[];
-    final ProviderSubscription<AsyncValue<DayAgenda>> subscription = container
-        .listen<AsyncValue<DayAgenda>>(
-          dayAgendaProvider,
-          (AsyncValue<DayAgenda>? previous, AsyncValue<DayAgenda> next) {
-            final DayAgenda? agenda = next.value;
-            if (agenda != null) {
-              emitted.add(agenda);
-            }
-          },
-          fireImmediately: true,
-        );
-    addTearDown(subscription.close);
+    // Keep the history alive for the duration, as the screen does.
+    final ProviderSubscription<AsyncValue<HabitHistory>> sub = container
+        .listen<AsyncValue<HabitHistory>>(habitHistoryProvider, (_, _) {});
+    addTearDown(sub.close);
 
-    await settle();
-    expect(emitted, isNotEmpty);
-    expect(emitted.last.entries, hasLength(1));
+    expect((await agendaOf(container)).entries, hasLength(1));
 
     await habits.setArchived('h1', archived: true);
     await settle();
 
-    expect(
-      emitted.last.entries,
-      isEmpty,
-      reason: 'the agenda did not re-emit after archiving',
-    );
+    expect((await agendaOf(container)).entries, isEmpty);
   });
 
   test('the agenda brings a habit back when it is unarchived', () async {
@@ -79,26 +74,56 @@ void main() {
     await habits.create(aHabit());
     await habits.setArchived('h1', archived: true);
 
-    final List<DayAgenda> emitted = <DayAgenda>[];
-    final ProviderSubscription<AsyncValue<DayAgenda>> subscription = container
-        .listen<AsyncValue<DayAgenda>>(
-          dayAgendaProvider,
-          (AsyncValue<DayAgenda>? previous, AsyncValue<DayAgenda> next) {
-            final DayAgenda? agenda = next.value;
-            if (agenda != null) {
-              emitted.add(agenda);
-            }
-          },
-          fireImmediately: true,
-        );
-    addTearDown(subscription.close);
+    final ProviderSubscription<AsyncValue<HabitHistory>> sub = container
+        .listen<AsyncValue<HabitHistory>>(habitHistoryProvider, (_, _) {});
+    addTearDown(sub.close);
 
-    await settle();
-    expect(emitted.last.entries, isEmpty);
+    expect((await agendaOf(container)).entries, isEmpty);
 
     await habits.setArchived('h1', archived: false);
     await settle();
 
-    expect(emitted.last.entries, hasLength(1));
+    expect((await agendaOf(container)).entries, hasLength(1));
+  });
+
+  test('switching days does not re-enter a loading state', () async {
+    // The reported bug: every day tap tore down the query and flashed a skeleton.
+    final HabitRepository habits = container.read(habitRepositoryProvider);
+    await habits.create(aHabit());
+
+    final ProviderSubscription<AsyncValue<HabitHistory>> sub = container
+        .listen<AsyncValue<HabitHistory>>(habitHistoryProvider, (_, _) {});
+    addTearDown(sub.close);
+    await settle();
+
+    final TodayHolder holder = container.read(todayHolderProvider.notifier);
+    final Day before = container.read(dayAgendaProvider)!.day;
+    holder.selectDay(before.addDays(-2));
+
+    // No await: the new agenda is available on the very next read.
+    final DayAgenda? after = container.read(dayAgendaProvider);
+    expect(after, isNotNull);
+    expect(after!.day, before.addDays(-2));
+    expect(container.read(habitHistoryProvider).isLoading, isFalse);
+  });
+
+  test('a day before the habit started still shows the habit', () async {
+    // Back-filling used to write fine and then be invisible: the log range began at the
+    // habit's start day, so the read never saw the row.
+    final HabitRepository habits = container.read(habitRepositoryProvider);
+    await habits.create(aHabit());
+
+    final ProviderSubscription<AsyncValue<HabitHistory>> sub = container
+        .listen<AsyncValue<HabitHistory>>(habitHistoryProvider, (_, _) {});
+    addTearDown(sub.close);
+    await settle();
+
+    final Day beforeStart =
+        container.read(dayAgendaProvider)!.entries.single.habit.startDay.addDays(-3);
+    container.read(todayHolderProvider.notifier).selectDay(beforeStart);
+
+    final DayAgenda agenda = container.read(dayAgendaProvider)!;
+    expect(agenda.entries, hasLength(1));
+    expect(agenda.day, beforeStart);
   });
 }

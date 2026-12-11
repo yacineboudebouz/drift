@@ -90,7 +90,7 @@ final class CompletionControllerProvider
 }
 
 String _$completionControllerHash() =>
-    r'7176ec06ae37501dd5f5b4314852ed84f195c22c';
+    r'6320b5a0abf4bd98e411ff9bb181b66286fd27f9';
 
 /// Performs the one action a habit tracker is actually about: recording that
 /// something happened.

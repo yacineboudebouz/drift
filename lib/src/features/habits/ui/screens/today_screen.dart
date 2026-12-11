@@ -11,6 +11,7 @@ import '../../domain/domain.dart';
 import '../state/completion_controller.dart';
 import '../../data/providers/habit_repository_providers.dart';
 import '../providers/day_agenda_provider.dart';
+import '../providers/habit_history_provider.dart';
 import './settings_screen.dart';
 import './share_card_screen.dart';
 import './habit_detail_screen.dart';
@@ -31,7 +32,10 @@ class TodayScreen extends ConsumerWidget {
     final AppPalette palette = context.palette;
     final Day today = ref.watch(todayProvider);
     final TodayState holder = ref.watch(todayHolderProvider);
-    final AsyncValue<DayAgenda> agenda = ref.watch(dayAgendaProvider);
+    // The history load is the only thing that can be loading or fail. The agenda itself is
+    // synchronous, derived from it — which is why switching days no longer flashes a skeleton.
+    final AsyncValue<HabitHistory> history = ref.watch(habitHistoryProvider);
+    final DayAgenda? agenda = ref.watch(dayAgendaProvider);
     final List<HabitDayEntry> visible = ref.watch(visibleEntriesProvider);
     final int dueCount = ref.watch(dueCountProvider);
     // The strip shows the selected day's hue; before any habit exists there is
@@ -41,7 +45,7 @@ class TodayScreen extends ConsumerWidget {
         : AppHabitHues.all.first;
 
     final Map<Day, double?> completion = weekProgress(
-      entries: agenda.value?.entries ?? const <HabitDayEntry>[],
+      entries: agenda?.entries ?? const <HabitDayEntry>[],
       weekStart: holder.selectedDay.startOfWeek(kDefaultWeekStartDay),
     );
 
@@ -91,17 +95,23 @@ class TodayScreen extends ConsumerWidget {
               const SizedBox(height: AppSpacing.lg),
               TodayFilterRow(
                 filter: holder.filter,
-                totalCount: agenda.value?.entries.length ?? 0,
+                totalCount: agenda?.entries.length ?? 0,
                 dueCount: dueCount,
-                score: agenda.value?.overallScore,
+                score: agenda?.overallScore,
                 onFilter: (HabitFilter filter) =>
                     ref.read(todayHolderProvider.notifier).setFilter(filter),
               ),
               const SizedBox(height: AppSpacing.md),
               Expanded(
-                child: switch (agenda) {
-                  AsyncData<DayAgenda>(value: final DayAgenda value) =>
-                    value.isEmpty
+                // Only the history load has states to show. The agenda is synchronous, so a
+                // day change never returns here.
+                child: switch (history) {
+                  AsyncError<HabitHistory>() => TodayError(
+                    message: AppStrings.loadFailedBody,
+                    onRetry: () => ref.invalidate(habitHistoryProvider),
+                  ),
+                  AsyncData<HabitHistory>() when agenda != null =>
+                    agenda.isEmpty
                         ? TodayEmptyHabits(
                             onAdd: () => _newHabit(context, ref),
                           )
@@ -117,10 +127,6 @@ class TodayScreen extends ConsumerWidget {
                             onReorder: (int from, int to) =>
                                 _reorder(ref, visible, from, to),
                           ),
-                  AsyncError<DayAgenda>() => TodayError(
-                    message: AppStrings.loadFailedBody,
-                    onRetry: () => ref.invalidate(dayAgendaProvider),
-                  ),
                   _ => const TodayLoading(),
                 },
               ),

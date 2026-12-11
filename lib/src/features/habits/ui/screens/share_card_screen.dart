@@ -17,6 +17,7 @@ import '../../../../shared/widgets/app_dialog.dart';
 import '../../../../shared/widgets/app_text_action.dart';
 import '../../domain/domain.dart';
 import '../providers/day_agenda_provider.dart';
+import '../providers/habit_history_provider.dart';
 
 /// Share Progress, laid out the way the reference app does it.
 ///
@@ -54,7 +55,7 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
         ref.watch(activeHabitsProvider).value ?? const <Habit>[];
     final Map<String, Map<Day, DayLog>> logs = <String, Map<Day, DayLog>>{
       for (final HabitDayEntry entry
-          in ref.watch(dayAgendaProvider).value?.entries ??
+          in ref.watch(dayAgendaProvider)?.entries ??
               const <HabitDayEntry>[])
         entry.habit.id: entry.history,
     };

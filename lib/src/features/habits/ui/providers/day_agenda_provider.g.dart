@@ -8,107 +8,41 @@ part of 'day_agenda_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The active habits, as a stream.
+/// The selected day, evaluated from history that is already loaded.
 ///
-/// Split out on purpose. The agenda needs the habit list *and* a log stream that
-/// depends on it, and the naive way to chain two streams is `asyncExpand` — which
-/// **queues** each outer event until the current inner stream completes. A drift
-/// `watch()` stream never completes, so the second event is never read: archiving a
-/// habit persisted but the home screen never heard about it, and only a restart
-/// showed the truth.
+/// **Synchronous, and that is the point.** Switching days used to rebuild an async query, so
+/// every tap showed a skeleton before the new day appeared. Here the history is loaded once by
+/// [habitHistoryProvider] and re-evaluating a single day is pure arithmetic over data already in
+/// memory — instant, with no loading state of its own.
 ///
-/// Letting Riverpod do the switching instead — watch this, return a fresh stream
-/// from the dependent query — cancels the old subscription properly.
-
-@ProviderFor(activeHabits)
-final activeHabitsProvider = ActiveHabitsProvider._();
-
-/// The active habits, as a stream.
-///
-/// Split out on purpose. The agenda needs the habit list *and* a log stream that
-/// depends on it, and the naive way to chain two streams is `asyncExpand` — which
-/// **queues** each outer event until the current inner stream completes. A drift
-/// `watch()` stream never completes, so the second event is never read: archiving a
-/// habit persisted but the home screen never heard about it, and only a restart
-/// showed the truth.
-///
-/// Letting Riverpod do the switching instead — watch this, return a fresh stream
-/// from the dependent query — cancels the old subscription properly.
-
-final class ActiveHabitsProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<List<Habit>>,
-          List<Habit>,
-          Stream<List<Habit>>
-        >
-    with $FutureModifier<List<Habit>>, $StreamProvider<List<Habit>> {
-  /// The active habits, as a stream.
-  ///
-  /// Split out on purpose. The agenda needs the habit list *and* a log stream that
-  /// depends on it, and the naive way to chain two streams is `asyncExpand` — which
-  /// **queues** each outer event until the current inner stream completes. A drift
-  /// `watch()` stream never completes, so the second event is never read: archiving a
-  /// habit persisted but the home screen never heard about it, and only a restart
-  /// showed the truth.
-  ///
-  /// Letting Riverpod do the switching instead — watch this, return a fresh stream
-  /// from the dependent query — cancels the old subscription properly.
-  ActiveHabitsProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'activeHabitsProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$activeHabitsHash();
-
-  @$internal
-  @override
-  $StreamProviderElement<List<Habit>> $createElement(
-    $ProviderPointer pointer,
-  ) => $StreamProviderElement(pointer);
-
-  @override
-  Stream<List<Habit>> create(Ref ref) {
-    return activeHabits(ref);
-  }
-}
-
-String _$activeHabitsHash() => r'6dabb2752210a1cb5089b3dcae28bf31963964e5';
-
-/// The home screen's data, as one stream.
-///
-/// One subscription rather than one per habit: the list, every habit's history and
-/// the selected day are read once, and any write re-emits. That is what removes the
-/// usual "refresh after action" bug class — the screen follows the database instead
-/// of chasing it.
+/// Null means the history has not loaded yet; the screen shows its skeleton from
+/// `habitHistoryProvider` rather than from here.
 
 @ProviderFor(dayAgenda)
 final dayAgendaProvider = DayAgendaProvider._();
 
-/// The home screen's data, as one stream.
+/// The selected day, evaluated from history that is already loaded.
 ///
-/// One subscription rather than one per habit: the list, every habit's history and
-/// the selected day are read once, and any write re-emits. That is what removes the
-/// usual "refresh after action" bug class — the screen follows the database instead
-/// of chasing it.
+/// **Synchronous, and that is the point.** Switching days used to rebuild an async query, so
+/// every tap showed a skeleton before the new day appeared. Here the history is loaded once by
+/// [habitHistoryProvider] and re-evaluating a single day is pure arithmetic over data already in
+/// memory — instant, with no loading state of its own.
+///
+/// Null means the history has not loaded yet; the screen shows its skeleton from
+/// `habitHistoryProvider` rather than from here.
 
 final class DayAgendaProvider
-    extends
-        $FunctionalProvider<AsyncValue<DayAgenda>, DayAgenda, Stream<DayAgenda>>
-    with $FutureModifier<DayAgenda>, $StreamProvider<DayAgenda> {
-  /// The home screen's data, as one stream.
+    extends $FunctionalProvider<DayAgenda?, DayAgenda?, DayAgenda?>
+    with $Provider<DayAgenda?> {
+  /// The selected day, evaluated from history that is already loaded.
   ///
-  /// One subscription rather than one per habit: the list, every habit's history and
-  /// the selected day are read once, and any write re-emits. That is what removes the
-  /// usual "refresh after action" bug class — the screen follows the database instead
-  /// of chasing it.
+  /// **Synchronous, and that is the point.** Switching days used to rebuild an async query, so
+  /// every tap showed a skeleton before the new day appeared. Here the history is loaded once by
+  /// [habitHistoryProvider] and re-evaluating a single day is pure arithmetic over data already in
+  /// memory — instant, with no loading state of its own.
+  ///
+  /// Null means the history has not loaded yet; the screen shows its skeleton from
+  /// `habitHistoryProvider` rather than from here.
   DayAgendaProvider._()
     : super(
         from: null,
@@ -125,29 +59,37 @@ final class DayAgendaProvider
 
   @$internal
   @override
-  $StreamProviderElement<DayAgenda> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $ProviderElement<DayAgenda?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
-  Stream<DayAgenda> create(Ref ref) {
+  DayAgenda? create(Ref ref) {
     return dayAgenda(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(DayAgenda? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<DayAgenda?>(value),
+    );
   }
 }
 
-String _$dayAgendaHash() => r'fca8e6d949240e06e3a4a88c0851c484aac123f1';
+String _$dayAgendaHash() => r'96fd963de554cfd92b10e8e0179923e6bb8e9381';
 
 /// The habits the list is currently showing.
 ///
-/// Filtering lives here rather than in the widget so the "Due (3)" count and the
-/// rows it describes can never disagree — both come from the same list.
+/// Filtering lives here rather than in the widget so the "Due (3)" count and the rows it
+/// describes can never disagree — both come from the same list.
 
 @ProviderFor(visibleEntries)
 final visibleEntriesProvider = VisibleEntriesProvider._();
 
 /// The habits the list is currently showing.
 ///
-/// Filtering lives here rather than in the widget so the "Due (3)" count and the
-/// rows it describes can never disagree — both come from the same list.
+/// Filtering lives here rather than in the widget so the "Due (3)" count and the rows it
+/// describes can never disagree — both come from the same list.
 
 final class VisibleEntriesProvider
     extends
@@ -159,8 +101,8 @@ final class VisibleEntriesProvider
     with $Provider<List<HabitDayEntry>> {
   /// The habits the list is currently showing.
   ///
-  /// Filtering lives here rather than in the widget so the "Due (3)" count and the
-  /// rows it describes can never disagree — both come from the same list.
+  /// Filtering lives here rather than in the widget so the "Due (3)" count and the rows it
+  /// describes can never disagree — both come from the same list.
   VisibleEntriesProvider._()
     : super(
         from: null,
@@ -195,7 +137,7 @@ final class VisibleEntriesProvider
   }
 }
 
-String _$visibleEntriesHash() => r'096dfdebeacdc3fa0ffab6827e17ebe9701a12cf';
+String _$visibleEntriesHash() => r'19b380169dea5cf0af77de9b872baf60271b4e9a';
 
 /// How many entries the "Due" filter would show, for its badge.
 
@@ -240,4 +182,148 @@ final class DueCountProvider extends $FunctionalProvider<int, int, int>
   }
 }
 
-String _$dueCountHash() => r'8a223f9b64946b0eb3f65cbbaf65854c06937990';
+String _$dueCountHash() => r'c90aca63b5c38091964f81a54df340b6ab6ffc9a';
+
+/// The overall score for the selected day, for the header pill.
+
+@ProviderFor(dayScore)
+final dayScoreProvider = DayScoreProvider._();
+
+/// The overall score for the selected day, for the header pill.
+
+final class DayScoreProvider extends $FunctionalProvider<int?, int?, int?>
+    with $Provider<int?> {
+  /// The overall score for the selected day, for the header pill.
+  DayScoreProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'dayScoreProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$dayScoreHash();
+
+  @$internal
+  @override
+  $ProviderElement<int?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  int? create(Ref ref) {
+    return dayScore(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int?>(value),
+    );
+  }
+}
+
+String _$dayScoreHash() => r'43ca73a28da89f9fc3093ee391df8b19ba95e1a7';
+
+/// Whether anything is loaded at all — the one thing that should show a skeleton.
+
+@ProviderFor(isFirstLoad)
+final isFirstLoadProvider = IsFirstLoadProvider._();
+
+/// Whether anything is loaded at all — the one thing that should show a skeleton.
+
+final class IsFirstLoadProvider extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether anything is loaded at all — the one thing that should show a skeleton.
+  IsFirstLoadProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'isFirstLoadProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$isFirstLoadHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return isFirstLoad(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$isFirstLoadHash() => r'c9c66e3b5e9bd6967f7dfd35f24a6ac88cd3f004';
+
+/// The last day that can be selected: today.
+///
+/// A habit tracker asking whether you did something tomorrow is not a question; a future day was
+/// selectable and would accept a tick, which then looked like lost data.
+
+@ProviderFor(lastSelectableDay)
+final lastSelectableDayProvider = LastSelectableDayProvider._();
+
+/// The last day that can be selected: today.
+///
+/// A habit tracker asking whether you did something tomorrow is not a question; a future day was
+/// selectable and would accept a tick, which then looked like lost data.
+
+final class LastSelectableDayProvider extends $FunctionalProvider<Day, Day, Day>
+    with $Provider<Day> {
+  /// The last day that can be selected: today.
+  ///
+  /// A habit tracker asking whether you did something tomorrow is not a question; a future day was
+  /// selectable and would accept a tick, which then looked like lost data.
+  LastSelectableDayProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'lastSelectableDayProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$lastSelectableDayHash();
+
+  @$internal
+  @override
+  $ProviderElement<Day> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  Day create(Ref ref) {
+    return lastSelectableDay(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Day value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Day>(value),
+    );
+  }
+}
+
+String _$lastSelectableDayHash() => r'4c09ce93e69006ad33f62f9a01167692ccd96100';

@@ -21,19 +21,25 @@ class TodayHolder extends _$TodayHolder {
   }
 
   /// Views a particular day, from the week ring or the calendar.
+  ///
+  /// Clamped to today. A habit tracker asking whether you did something tomorrow is not a
+  /// question — and a future day used to accept a tick, which then vanished when you came back
+  /// to a real day.
   void selectDay(Day day) {
-    if (day == state.selectedDay) {
+    final Day today = ref.read(todayProvider);
+    final Day target = day.isAfter(today) ? today : day;
+    if (target == state.selectedDay) {
       return;
     }
-    state = state.copyWith(selectedDay: day);
+    state = state.copyWith(selectedDay: target);
   }
 
-  /// Steps [days] forward or back, for the ring's swipe gestures.
+  /// Steps [days] forward or back. Forward stops at today, like [selectDay].
   void shiftDay(int days) {
     if (days == 0) {
       return;
     }
-    state = state.copyWith(selectedDay: state.selectedDay.addDays(days));
+    selectDay(state.selectedDay.addDays(days));
   }
 
   /// Returns to the real today.

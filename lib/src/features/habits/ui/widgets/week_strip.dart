@@ -47,6 +47,9 @@ class WeekStrip extends StatelessWidget {
         final Day day = start.addDays(index);
         final double? progress = completion[day];
         final bool isComplete = progress != null && progress >= 1;
+        // Today is the last day you can be on. A future day has nothing to show and nothing
+        // to record, so it is drawn but not tappable.
+        final bool isFuture = day.isAfter(today);
 
         return Expanded(
           child: Column(
@@ -73,7 +76,8 @@ class WeekStrip extends StatelessWidget {
                 progress: progress,
                 isToday: day.isSameDayAs(today),
                 isSelected: day.isSameDayAs(selectedDay),
-                onTap: () => onSelect(day),
+                isEnabled: !isFuture,
+                onTap: isFuture ? null : () => onSelect(day),
               ),
             ],
           ),
