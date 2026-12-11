@@ -182,6 +182,8 @@ abstract final class AppStrings {
   static const String sharePickAll = 'All';
   static const String sharePickNone = 'None';
   static String shareHabits(int count) => 'Habits $count';
+  static String shareCardFooter(int count) =>
+      count == 1 ? '1 habit' : '$count habits';
   static const String shareFailed = 'Could not make the image.';
   static const String backup = 'Backup';
   static const String backupBody =

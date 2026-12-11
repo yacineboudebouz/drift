@@ -347,9 +347,9 @@ class MonthCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.lg),
             Row(
               children: <Widget>[
-                // The name column is fixed width, so the header needs the same offset.
-                SizedBox(width: isYear ? 84 : 0),
-                if (isYear) const SizedBox(width: AppSpacing.sm),
+                // The habit-name column is 84 wide plus its gap, in every mode. Without
+                // this offset the weekday letters sat over the names.
+                const SizedBox(width: 84 + AppSpacing.sm),
                 for (final String label in header)
                   Expanded(
                     child: Center(
@@ -365,13 +365,16 @@ class MonthCard extends StatelessWidget {
             for (final ShareCardRow row in card.rows)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: ShareCardHabitRow(row: row),
+                child: ShareCardHabitRow(
+                  row: row,
+                  emptyCellColour: ink.withValues(alpha: 0.14),
+                ),
               ),
             const Spacer(),
             Text(
               isYear
                   ? AppStrings.shareYearCaption
-                  : AppDates.dayHeader(month, month),
+                  : AppStrings.shareCardFooter(card.rows.length),
               style: text.bodySmall?.copyWith(color: muted),
             ),
           ],
@@ -383,13 +386,20 @@ class MonthCard extends StatelessWidget {
 
 /// One habit: its name, and its month.
 class ShareCardHabitRow extends StatelessWidget {
-  const ShareCardHabitRow({super.key, required this.row});
+  const ShareCardHabitRow({
+    super.key,
+    required this.row,
+    required this.emptyCellColour,
+  });
 
   final ShareCardRow row;
 
+  /// The card's own faint ink. An empty day has to be visible on a graphite card *and* a
+  /// bone one, and the app's sunken colour is only right for one of those.
+  final Color emptyCellColour;
+
   @override
   Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
     final TextTheme text = Theme.of(context).textTheme;
     final HabitColorRamp ramp = context.habitRampFor(row.hue);
 
@@ -407,8 +417,11 @@ class ShareCardHabitRow extends StatelessWidget {
         const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: SizedBox(
-            height: 10,
+            height: 16,
             child: Row(
+              // `stretch` gives each cell the row's height. Without it a DecoratedBox
+              // with no child collapses to zero — which is why the grid was invisible.
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 for (final double intensity in row.intensities)
                   Expanded(
@@ -417,7 +430,7 @@ class ShareCardHabitRow extends StatelessWidget {
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: intensity <= 0
-                              ? palette.surfaceSunken
+                              ? emptyCellColour
                               : ramp.stepAt(
                                   (intensity * ramp.length).ceil().clamp(
                                     1,
