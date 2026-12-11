@@ -487,6 +487,9 @@ class ShareCardHabitRow extends StatelessWidget {
           width: 64,
           child: Row(
             children: <Widget>[
+              // The reference puts this dot before the habit name, and the row's cells
+              // carry the same colour, so it is a key rather than decoration.
+              // unslop-anything-ignore status-dot
               Container(
                 width: 5,
                 height: 5,
@@ -848,6 +851,8 @@ class PlateSwatch extends StatelessWidget {
       child: GestureDetector(
         onTap: onPressed,
         behavior: HitTestBehavior.opaque,
+        // A colour *picker* swatch, not a status dot.
+        // unslop-anything-ignore status-dot
         child: Container(
           width: 32,
           height: 32,
