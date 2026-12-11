@@ -58,6 +58,27 @@ abstract final class ScheduleRules {
         QuotaSchedule() => false,
       };
 
+  /// How far back a day can be checked in retrospect.
+  ///
+  /// A year, matching the home screen's history window: far more than anyone
+  /// back-fills, and it bounds every read that keys off it.
+  static const int backfillWindowDays = 365;
+
+  /// The earliest day that can be checked for [habit], as of [today].
+  ///
+  /// The earlier of the habit's start day and the back-fill window — so a
+  /// habit created today can be checked on days before it existed (checking
+  /// one re-bases the habit to that day), while a years-old habit cannot be
+  /// checked before it began. Both the detail screen's day picker and its
+  /// history query take their bound from here, so a pickable day is always a
+  /// loaded day.
+  static Day earliestCheckableDay({required Habit habit, required Day today}) {
+    final Day windowStart = today.addDays(-backfillWindowDays);
+    return habit.startDay.isBefore(windowStart)
+        ? habit.startDay
+        : windowStart;
+  }
+
   /// Whether [day] participates when walking a habit's history.
   ///
   /// True for an obligatory day, and true for every day of a quit habit (a

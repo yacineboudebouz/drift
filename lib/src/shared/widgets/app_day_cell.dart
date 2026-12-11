@@ -70,23 +70,36 @@ class _AppDayCellState extends State<AppDayCell> {
     final HabitColorRamp ramp = context.habitRampFor(widget.hue);
     final TextTheme text = Theme.of(context).textTheme;
 
+    final double? progress = widget.progress;
     final bool filled = widget.isComplete;
-    final Color fill = filled ? ramp.accent : const Color(0x00000000);
-    final Color content = filled
-        ? palette.background
-        : widget.isEnabled
-        ? palette.onSurfaceMuted
-        : palette.onSurfaceDisabled;
+    // A filled disc, not a ring around an empty cell: the week's story at a
+    // glance is which days are solid. Selected takes the brand accent; a
+    // completed day takes the habit colour's second step; a future or
+    // not-required day is a sunken disc; anything else is paper, with a
+    // progress arc when part-done and a plain ring when nothing was done.
+    final Color fill = widget.isSelected
+        ? palette.accent
+        : filled
+        ? ramp.stepAt(1)
+        : !widget.isEnabled || progress == null
+        ? palette.surfaceSunken
+        : palette.surface;
+    final Color content = widget.isSelected
+        ? palette.onAccent
+        : filled
+        ? palette.onSurface
+        : !widget.isEnabled || progress == null
+        ? palette.onSurfaceDisabled
+        : palette.onSurfaceMuted;
 
     // Selected wins over today: two competing rings on one cell is noise.
-    final Color stroke = widget.isSelected
-        ? palette.onSurface
-        : widget.isToday
-        ? palette.onSurfaceMuted
-        : filled
-        ? const Color(0x00000000)
-        : palette.border;
-    final double strokeWidth = widget.isSelected
+    // Today keeps the accent ring when it is not the selected day.
+    final Color stroke = widget.isToday && !widget.isSelected
+        ? palette.accent
+        : progress == 0 && !filled && widget.isEnabled
+        ? palette.borderStrong
+        : const Color(0x00000000);
+    final double strokeWidth = widget.isToday || progress == 0
         ? AppSizes.borderStrong
         : AppSizes.hairline;
 
@@ -107,13 +120,9 @@ class _AppDayCellState extends State<AppDayCell> {
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapDown: widget.onTap == null
-            ? null
-            : (_) => _setPressed(true),
+        onTapDown: widget.onTap == null ? null : (_) => _setPressed(true),
         onTapCancel: widget.onTap == null ? null : () => _setPressed(false),
-        onTapUp: widget.onTap == null
-            ? null
-            : (_) => _setPressed(false),
+        onTapUp: widget.onTap == null ? null : (_) => _setPressed(false),
         onTap: widget.onTap,
         // Height is fixed, width is not: the caller decides how wide a slot is,
         // so seven cells fit any screen instead of demanding 7 × 48 = 336dp.
@@ -126,7 +135,7 @@ class _AppDayCellState extends State<AppDayCell> {
               child: Stack(
                 alignment: Alignment.center,
                 children: <Widget>[
-                  if (widget.progress != null)
+                  if (progress != null && progress > 0 && progress < 1)
                     Positioned.fill(
                       child: TweenAnimationBuilder<double>(
                         tween: Tween<double>(begin: 0, end: widget.progress),
@@ -153,8 +162,8 @@ class _AppDayCellState extends State<AppDayCell> {
                     child: AnimatedContainer(
                       duration: colourDuration,
                       curve: AppCurves.enter,
-                      width: 34,
-                      height: 34,
+                      width: 38,
+                      height: 38,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: fill,

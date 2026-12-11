@@ -29,7 +29,10 @@ class EditorSection extends StatelessWidget {
         if (label != null) ...<Widget>[
           Text(
             label!,
-            style: text.labelSmall?.copyWith(color: palette.onSurfaceMuted),
+            style: text.labelLarge?.copyWith(
+              color: palette.onSurface,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
         ],
@@ -43,10 +46,7 @@ class EditorSection extends StatelessWidget {
         ],
         if (error != null) ...<Widget>[
           const SizedBox(height: AppSpacing.sm),
-          Text(
-            error!,
-            style: text.bodySmall?.copyWith(color: palette.danger),
-          ),
+          Text(error!, style: text.bodySmall?.copyWith(color: palette.danger)),
         ],
       ],
     );
@@ -87,46 +87,66 @@ class EditorTextField extends StatelessWidget {
       borderSide: BorderSide(color: palette.border),
     );
 
-    return TextField(
-      controller: controller,
-      maxLines: maxLines,
-      keyboardType: keyboardType,
-      inputFormatters: inputFormatters,
-      onChanged: onChanged,
-      autofocus: autofocus,
-      style: text.bodyLarge,
-      cursorColor: palette.onSurface,
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        errorText: error,
-        filled: true,
-        fillColor: palette.surfaceSunken,
-        labelStyle: text.bodySmall?.copyWith(color: palette.onSurfaceMuted),
-        hintStyle: text.bodyMedium?.copyWith(color: palette.onSurfaceMuted),
-        errorStyle: text.bodySmall?.copyWith(color: palette.danger),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.md,
-        ),
-        border: border,
-        enabledBorder: border,
-        focusedBorder: OutlineInputBorder(
-          borderRadius: AppRadii.mdAll,
-          borderSide: BorderSide(
-            color: palette.onSurface,
-            width: AppSizes.borderStrong,
+    // The label sits above the field in the same voice as every other
+    // section label, rather than floating inside it: one labelling system
+    // for the whole form.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        if (label != null) ...<Widget>[
+          Text(
+            label!,
+            style: text.labelLarge?.copyWith(
+              color: palette.onSurface,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        TextField(
+          controller: controller,
+          maxLines: maxLines,
+          minLines: maxLines,
+          keyboardType: keyboardType,
+          inputFormatters: inputFormatters,
+          onChanged: onChanged,
+          autofocus: autofocus,
+          style: text.bodyLarge,
+          cursorColor: palette.onSurface,
+          decoration: InputDecoration(
+            hintText: hint,
+            errorText: error,
+            filled: true,
+            fillColor: palette.surface,
+            hintStyle: text.bodyMedium?.copyWith(color: palette.onSurfaceMuted),
+            errorStyle: text.bodySmall?.copyWith(color: palette.danger),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.md,
+            ),
+            border: border,
+            enabledBorder: border,
+            focusedBorder: OutlineInputBorder(
+              borderRadius: AppRadii.mdAll,
+              borderSide: BorderSide(
+                color: palette.accent,
+                width: AppSizes.borderStrong,
+              ),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: AppRadii.mdAll,
+              borderSide: BorderSide(color: palette.danger),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: AppRadii.mdAll,
+              borderSide: BorderSide(
+                color: palette.danger,
+                width: AppSizes.borderStrong,
+              ),
+            ),
           ),
         ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: AppRadii.mdAll,
-          borderSide: BorderSide(color: palette.danger),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: AppRadii.mdAll,
-          borderSide: BorderSide(color: palette.danger, width: AppSizes.borderStrong),
-        ),
-      ),
+      ],
     );
   }
 }
@@ -158,7 +178,9 @@ class HueSwatches extends StatelessWidget {
         itemBuilder: (BuildContext context, int index) {
           final double hue = AppHabitHues.all[index];
           final bool isSelected = hue == selectedHue;
-          final Color colour = context.habitRampFor(hue).accent;
+          // The second step, not the accent: the picker is a row of pastels,
+          // and the saturated step is what the chosen habit then wears.
+          final Color colour = context.habitRampFor(hue).stepAt(1);
 
           return Semantics(
             button: true,
@@ -171,8 +193,8 @@ class HueSwatches extends StatelessWidget {
               child: Center(
                 child: AnimatedContainer(
                   duration: AppMotion.effective(context, AppDurations.fast),
-                  width: 32,
-                  height: 32,
+                  width: 34,
+                  height: 34,
                   decoration: BoxDecoration(
                     color: colour,
                     shape: BoxShape.circle,
@@ -180,7 +202,7 @@ class HueSwatches extends StatelessWidget {
                       color: isSelected
                           ? palette.onSurface
                           : const Color(0x00000000),
-                      width: AppSizes.borderStrong,
+                      width: 2.5,
                     ),
                   ),
                 ),
@@ -193,18 +215,23 @@ class HueSwatches extends StatelessWidget {
   }
 }
 
-/// A row of mutually exclusive options.
+/// A row of mutually exclusive options, as pills.
+///
+/// Selected is ink by default — the form's one loud state — or the brand
+/// accent where the reference spends blue instead (the quota unit).
 class ChoiceChips extends StatelessWidget {
   const ChoiceChips({
     super.key,
     required this.options,
     required this.selectedIndex,
     required this.onSelected,
+    this.useAccentSelection = false,
   });
 
   final List<String> options;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
+  final bool useAccentSelection;
 
   @override
   Widget build(BuildContext context) {
@@ -228,16 +255,20 @@ class ChoiceChips extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: AppMotion.effective(context, AppDurations.fast),
                   curve: AppCurves.enter,
-                  height: AppSizes.controlHeight,
+                  height: AppSizes.tapTarget,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? palette.onSurface
-                        : palette.surfaceSunken,
-                    borderRadius: AppRadii.mdAll,
+                        ? (useAccentSelection
+                              ? palette.accent
+                              : palette.onSurface)
+                        : palette.surface,
+                    borderRadius: AppRadii.pillAll,
                     border: Border.all(
                       color: isSelected
-                          ? palette.onSurface
+                          ? (useAccentSelection
+                                ? palette.accent
+                                : palette.onSurface)
                           : palette.border,
                       width: AppSizes.hairline,
                     ),
@@ -246,8 +277,11 @@ class ChoiceChips extends StatelessWidget {
                     options[index],
                     style: text.labelLarge?.copyWith(
                       color: isSelected
-                          ? palette.background
-                          : palette.onSurfaceMuted,
+                          ? (useAccentSelection
+                                ? palette.onAccent
+                                : palette.background)
+                          : palette.onSurface,
+                      fontWeight: FontWeight.w600,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -284,50 +318,66 @@ class DayGridPicker extends StatelessWidget {
     final AppPalette palette = context.palette;
     final TextTheme text = Theme.of(context).textTheme;
 
-    return Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
-      children: List<Widget>.generate(values.length, (int index) {
-        final int value = values[index];
-        final bool isSelected = selected.contains(value);
-        return Semantics(
-          button: true,
-          selected: isSelected,
-          label: labels[index],
-          excludeSemantics: true,
-          child: GestureDetector(
-            onTap: () => onToggle(value),
-            behavior: HitTestBehavior.opaque,
-            child: AnimatedContainer(
-              duration: AppMotion.effective(context, AppDurations.fast),
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: isSelected ? palette.onSurface : palette.surfaceSunken,
-                borderRadius: AppRadii.smAll,
-                border: Border.all(
-                  color: isSelected ? palette.onSurface : palette.border,
-                  width: AppSizes.hairline,
+    // Cells size to the row: seven across the form's content width, square,
+    // so the grid fills the pill above it instead of trailing off ragged.
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double cell =
+            (constraints.maxWidth - AppSpacing.sm * (columns - 1)) / columns;
+        return Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: List<Widget>.generate(values.length, (int index) {
+            final int value = values[index];
+            final bool isSelected = selected.contains(value);
+            return Semantics(
+              button: true,
+              selected: isSelected,
+              label: labels[index],
+              excludeSemantics: true,
+              child: GestureDetector(
+                onTap: () => onToggle(value),
+                behavior: HitTestBehavior.opaque,
+                child: SizedBox(
+                  width: cell,
+                  height: cell,
+                  child: AnimatedContainer(
+                    duration: AppMotion.effective(context, AppDurations.fast),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: isSelected ? palette.accent : palette.surface,
+                      borderRadius: AppRadii.mdAll,
+                      border: Border.all(
+                        color: isSelected ? palette.accent : palette.border,
+                        width: AppSizes.hairline,
+                      ),
+                    ),
+                    child: Text(
+                      labels[index],
+                      style: text.labelLarge?.copyWith(
+                        color: isSelected
+                            ? palette.onAccent
+                            : palette.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              child: Text(
-                labels[index],
-                style: text.bodySmall?.copyWith(
-                  color: isSelected
-                      ? palette.background
-                      : palette.onSurfaceMuted,
-                ),
-              ),
-            ),
-          ),
+            );
+          }),
         );
-      }),
+      },
     );
   }
 }
 
 /// An integer with explicit plus and minus, for small bounded counts.
+///
+/// A full-width pill row: the steppers are sunken circles, the value sits
+/// between them in tabular figures. With a [label] the label leads and the
+/// stepper trails ("Each tap adds − 1 +"); with a [suffix] the stepper
+/// leads and the unit trails ("− 3 + times a week").
 class NumberStepper extends StatelessWidget {
   const NumberStepper({
     super.key,
@@ -336,6 +386,7 @@ class NumberStepper extends StatelessWidget {
     this.min = 1,
     this.max = 99,
     this.suffix,
+    this.label,
   });
 
   final int value;
@@ -343,6 +394,7 @@ class NumberStepper extends StatelessWidget {
   final int min;
   final int max;
   final String? suffix;
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -356,41 +408,76 @@ class NumberStepper extends StatelessWidget {
         onTap: enabled ? () => onChanged(next) : null,
         behavior: HitTestBehavior.opaque,
         child: SizedBox(
-          width: AppSizes.tapTarget,
-          height: AppSizes.controlHeight,
-          child: Icon(
-            icon,
-            size: AppSizes.iconMd,
-            color: enabled ? palette.onSurface : palette.onSurfaceDisabled,
+          width: 44,
+          height: 56,
+          child: Center(
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: palette.surfaceSunken,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                size: 18,
+                color: enabled ? palette.onSurface : palette.onSurfaceDisabled,
+              ),
+            ),
           ),
         ),
       ),
     );
 
-    return Row(
-      children: <Widget>[
-        button(
-          AppIcons.minus,
-          value - 1,
-          value > min,
-        ),
-        SizedBox(
-          width: 44,
-          child: Text(
-            '$value',
-            textAlign: TextAlign.center,
-            style: text.bodyLarge,
-          ),
-        ),
-        button(AppIcons.add, value + 1, value < max),
-        if (suffix != null) ...<Widget>[
-          const SizedBox(width: AppSpacing.sm),
-          Text(
-            suffix!,
-            style: text.bodySmall?.copyWith(color: palette.onSurfaceMuted),
-          ),
+    final Widget valueText = SizedBox(
+      width: 36,
+      child: Text(
+        '$value',
+        textAlign: TextAlign.center,
+        style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+      ),
+    );
+    final Widget minus = button(AppIcons.minus, value - 1, value > min);
+    final Widget plus = button(AppIcons.add, value + 1, value < max);
+
+    return Container(
+      height: 56,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: AppRadii.xlAll,
+        border: Border.all(color: palette.border, width: AppSizes.hairline),
+      ),
+      child: Row(
+        children: <Widget>[
+          if (label != null) ...<Widget>[
+            Expanded(
+              child: Text(
+                label!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.bodyLarge?.copyWith(
+                  color: palette.onSurface,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            minus,
+            valueText,
+            plus,
+          ] else ...<Widget>[
+            minus,
+            valueText,
+            plus,
+            const Spacer(),
+            if (suffix != null)
+              Text(
+                suffix!,
+                style: text.bodySmall?.copyWith(color: palette.onSurfaceMuted),
+              ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -408,7 +495,7 @@ class ChoiceGrid extends StatelessWidget {
     required this.selectedIndex,
     required this.onSelected,
     this.columns = 2,
-    this.itemHeight = 56,
+    this.itemHeight = 48,
   });
 
   final List<String> options;
@@ -471,8 +558,8 @@ class ChoiceGrid extends StatelessWidget {
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
           decoration: BoxDecoration(
-            color: isSelected ? palette.onSurface : palette.surfaceSunken,
-            borderRadius: AppRadii.mdAll,
+            color: isSelected ? palette.onSurface : palette.surface,
+            borderRadius: AppRadii.pillAll,
             border: Border.all(
               color: isSelected ? palette.onSurface : palette.border,
               width: AppSizes.hairline,
@@ -484,7 +571,8 @@ class ChoiceGrid extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: text.labelLarge?.copyWith(
-              color: isSelected ? palette.background : palette.onSurfaceMuted,
+              color: isSelected ? palette.background : palette.onSurface,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
@@ -527,17 +615,17 @@ class IconPicker extends StatelessWidget {
               child: AnimatedContainer(
                 duration: AppMotion.effective(context, AppDurations.fast),
                 curve: AppCurves.enter,
-                width: 44,
-                height: 44,
+                width: 48,
+                height: 48,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: index == selectedIndex
-                      ? palette.onSurface
-                      : palette.surfaceSunken,
-                  borderRadius: AppRadii.smAll,
+                      ? palette.accent
+                      : palette.surface,
+                  borderRadius: AppRadii.mdAll,
                   border: Border.all(
                     color: index == selectedIndex
-                        ? palette.onSurface
+                        ? palette.accent
                         : palette.border,
                     width: AppSizes.hairline,
                   ),
@@ -546,8 +634,8 @@ class IconPicker extends StatelessWidget {
                   AppHabitIcons.at(index),
                   size: AppSizes.iconMd,
                   color: index == selectedIndex
-                      ? palette.background
-                      : palette.onSurfaceMuted,
+                      ? palette.onAccent
+                      : palette.onSurface,
                 ),
               ),
             ),

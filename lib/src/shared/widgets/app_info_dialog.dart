@@ -16,7 +16,7 @@ class AppInfoDialog extends StatelessWidget {
     required this.title,
     required this.paragraphs,
     this.footnote,
-    this.dismissLabel = AppStrings.gotIt,
+    this.dismissLabel,
   });
 
   final String title;
@@ -28,7 +28,7 @@ class AppInfoDialog extends StatelessWidget {
   /// A single quieter line at the end — the "and by the way".
   final String? footnote;
 
-  final String dismissLabel;
+  final String? dismissLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +64,7 @@ class AppInfoDialog extends StatelessWidget {
             ),
           const SizedBox(height: AppSpacing.xs),
           AppButton(
-            label: dismissLabel,
+            label: dismissLabel ?? AppStrings.gotIt,
             onPressed: () => Navigator.of(context).pop(),
           ),
         ],

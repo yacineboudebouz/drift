@@ -44,8 +44,16 @@ Stream<HabitDayEntry?> habitDetail(Ref ref, String habitId) {
     return Stream<HabitDayEntry?>.value(null);
   }
 
+  // From the earliest checkable day, not the start day: the detail screen can
+  // check days before the habit started, and those days' logs must be in the
+  // loaded history for the check to stick when the stream re-emits.
+  final Day from = ScheduleRules.earliestCheckableDay(
+    habit: habit,
+    today: today,
+  );
+
   return logs
-      .watchRange(habitId: habitId, from: habit.startDay, to: today)
+      .watchRange(habitId: habitId, from: from, to: today)
       .map(
         (Map<Day, DayLog> history) => const DayAgendaBuilder().build(
           habits: <Habit>[habit],

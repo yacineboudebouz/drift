@@ -60,6 +60,10 @@ final class HabitDayEntry {
 
   final StreakResult streak;
 
+  /// The habit's overall score, anchored at [historyEnd] — the same value
+  /// whichever day is being viewed. Deliberately unlike [streak] and
+  /// [isSatisfied], which describe [day] itself.
+  ///
   /// Null for a flexible quota, which is scored per period rather than per day.
   final HabitScore? score;
 
@@ -150,8 +154,11 @@ final class DayAgenda {
 
   /// The headline number: the mean of the habits that have a score.
   ///
-  /// Quota habits are excluded because they carry no day-level score. Null when
-  /// no habit can be scored yet, which is a real state on the first day.
+  /// Each habit's score is anchored at its history end (see
+  /// [HabitDayEntry.score]), so this overall number is general too: it does
+  /// not change as the user browses between days. Quota habits are excluded
+  /// because they carry no day-level score. Null when no habit can be scored
+  /// yet, which is a real state on the first day.
   int? get overallScore {
     final List<int> values = entries
         .map((HabitDayEntry entry) => entry.score?.value)

@@ -328,4 +328,37 @@ void main() {
       expect(end, sunday);
     });
   });
+
+  group('earliestCheckableDay', () {
+    test('a habit created today can be checked a year back', () {
+      final Day earliest = ScheduleRules.earliestCheckableDay(
+        habit: aHabit(startDay: thursday),
+        today: thursday,
+      );
+      // Days before the habit existed are checkable: checking one is what
+      // re-bases the habit to that day.
+      expect(earliest, thursday.addDays(-ScheduleRules.backfillWindowDays));
+      expect(earliest.isBefore(thursday), isTrue);
+    });
+
+    test('a recently started habit can be checked to before its start', () {
+      const Day started = Day(2026, 9, 1);
+      final Day earliest = ScheduleRules.earliestCheckableDay(
+        habit: aHabit(startDay: started),
+        today: thursday,
+      );
+      expect(earliest.isBefore(started), isTrue);
+    });
+
+    test('a habit older than the window cannot be checked before it began', () {
+      const Day started = Day(2024, 1, 1);
+      expect(
+        ScheduleRules.earliestCheckableDay(
+          habit: aHabit(startDay: started),
+          today: thursday,
+        ),
+        started,
+      );
+    });
+  });
 }

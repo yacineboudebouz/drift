@@ -84,7 +84,7 @@ class _VoiceRecorderScreenState extends ConsumerState<VoiceRecorderScreen> {
     if (!started) {
       // Refused, or no microphone. Say so and leave rather than sit on a dead screen.
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.voiceUnavailable)),
+        SnackBar(content: Text(AppStrings.voiceUnavailable)),
       );
       Navigator.of(context).pop();
     }

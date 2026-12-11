@@ -1,4 +1,5 @@
 import 'dart:ui' show FontFeature, FontVariation, FontWeight;
+
 import 'package:flutter/painting.dart' show TextStyle;
 
 /// The three type roles.
@@ -57,6 +58,7 @@ const List<FontFeature> kTabularFigures = <FontFeature>[
 abstract final class AppTypeScale {
   static const double numeralXl = 44;
   static const double numeralLg = 34;
+  static const double titleXl = 26;
   static const double title = 22;
   static const double body = 15;
   static const double label = 13;

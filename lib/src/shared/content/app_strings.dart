@@ -1,3 +1,7 @@
+import './app_locale.dart';
+import './app_strings_ar.dart';
+import './app_strings_es.dart';
+
 /// Every user-facing string in the app.
 ///
 /// A typed Dart table rather than the usual ARB + generator: generated
@@ -9,132 +13,295 @@
 /// No widget may contain a literal user-facing string. If a string is missing,
 /// adding it here is part of the task.
 abstract final class AppStrings {
-  static const String appName = 'Drift';
+  /// The non-English tables. English is the fallback literal on each
+  /// getter below, so a missing translation can never blank a label.
+  static final Map<AppLocale, Map<String, Object>> _translations =
+      <AppLocale, Map<String, Object>>{
+        AppLocale.ar: appStringsAr,
+        AppLocale.es: appStringsEs,
+      };
 
-  // Header
-  static const String headerToday = 'Today';
-  static const String habitScore = 'Habit Score';
-  static const String noValue = '—';
+  static String _t(String key, String fallback) =>
+      _translations[AppLocaleScope.current]?[key] as String? ?? fallback;
 
-  // Filters
-  static const String filterAll = 'All';
-  static const String filterDue = 'Due';
+  static List<String> _lt(String key, List<String> fallback) =>
+      _translations[AppLocaleScope.current]?[key] as List<String>? ?? fallback;
 
-  /// The empty screen: what would be here, and how to make it appear.
-  static const String emptyTitle = 'Nothing to track yet';
-  static const String emptyBody =
-      'A habit is one thing you do most days. Start with one, and the grid '
-      'starts filling itself.';
-  static const String emptyAction = 'Add a habit';
+  static String get appName => _t('appName', 'Drift');
 
-  /// Shown when the habit list itself is empty rather than the day.
-  static const String dayCompleteTitle = 'Everything done';
-  static const String dayCompleteBody = 'Nothing left today. The grid keeps score.';
+  static String get headerToday => _t('headerToday', 'Today');
 
-  // Row copy
-  static const String quitHabit = 'Clean';
-  static const String markSlip = 'Mark slip';
-  static const String undoSlip = 'Undo slip';
-  static const String slipped = 'Slipped';
-  static const String permitted = 'Done';
+  static String get habitScore => _t('habitScore', 'Habit Score');
 
-  // Failures
-  static const String loadFailedTitle = 'Could not open your habits';
-  static const String loadFailedBody =
-      'The database could not be read. Your data is still on the device.';
-  static const String retry = 'Try again';
+  static String get noValue => _t('noValue', '—');
 
+  static String get filterAll => _t('filterAll', 'All');
 
-  // New-habit form
-  static const String newHabit = 'New habit';
-  static const String editHabit = 'Edit habit';
-  static const String edit = 'Edit';
-  static const String save = 'Save';
-  static const String fieldName = 'Name';
-  static const String fieldNameHint = 'Read 20 pages';
-  static const String fieldDescription = 'Description';
-  static const String fieldOptional = 'Optional';
-  static const String sectionColour = 'Colour';
-  static const String sectionIcon = 'Icon';
-  static const String startDate = 'Start date';
-  static const String startDateHint =
-      'When you began. Streaks and scores count from here, so back-dating a habit you have '
-      'been keeping for a while gives you its real history.';
-  static const String startDateToday = 'Today';
-  static const String sectionType = 'Type';
-  static const String sectionFrequency = 'How often';
-  static const String sectionTracking = 'How you track it';
-  static const String typeBuild = 'Build';
-  static const String typeQuit = 'Quit';
-  static const String typeBuildHint = 'Do it regularly. Tap to mark the day done.';
-  static const String typeQuitHint =
-      'Clean by default. Only mark the days you slip.';
-  static const String freqEveryday = 'Every day';
-  static const String freqWeekdays = 'Days of the week';
-  static const String freqMonthDays = 'Days of the month';
-  static const String freqQuota = 'A few times';
-  static const String trackingTick = 'Tap';
-  static const String trackingCount = 'Count';
-  static const String trackingChecklist = 'Checklist';
-  static const String trackingTickHint = 'Tap once to mark the day done.';
-  static const String trackingCountHint =
-      'Each tap adds your step. The day is done at the goal.';
-  static const String trackingChecklistHint =
-      'The day is done when every item is ticked.';
-  static const String fieldGoal = 'Daily goal';
-  static const String fieldUnit = 'Unit';
-  static const String fieldUnitHint = 'pages, km, minutes';
-  static const String fieldStep = 'Each tap adds';
-  static const String remindMe = 'Remind me';
-  static const String reminderOff = 'Off';
-  static const String reminderBody = 'A minute for your habit.';
-  static const String reminderChannelName = 'Habit reminders';
-  static const String reminderChannelDescription =
-      'Daily reminders for the habits you set them on.';
-  static const String reminderDenied =
-      'Notifications are switched off for Drift. Turn them on in system settings to '
-      'use reminders.';
-  static const String reminderPickTime = 'Time';
-  static const String checklistItemHint = 'Item name';
-  static const String checklistAdd = 'Add';
-  static const String checklistEmpty = 'No items yet';
-  static const String perWeek = 'times a week';
-  static const String perMonth = 'times a month';
+  static String get filterDue => _t('filterDue', 'Due');
 
-  // Validation
-  static const String validationTitle = 'Give it a name';
-  static const String validationWeekdays = 'Pick at least one day';
-  static const String validationMonthDays = 'Pick at least one day of the month';
-  static const String validationQuota = 'Pick a number of times';
-  static const String validationGoal = 'Use a whole number above zero';
-  static const String validationChecklist = 'Add at least one item';
+  static String get emptyTitle => _t('emptyTitle', 'Nothing to track yet');
 
-  // Save failure
-  static const String saveFailed = 'Could not save. Nothing was changed.';
+  static String get emptyBody => _t(
+    'emptyBody',
+    'A habit is one thing you do most days. Start with one, and the grid '
+        'starts filling itself.',
+  );
 
+  static String get emptyAction => _t('emptyAction', 'Add a habit');
 
-  // Habit detail
-  static const String detailStreak = 'Current streak';
-  static const String detailBest = 'Best streak';
-  static const String detailScore = 'Score';
-  static const String detailHistory = 'History';
-  static const String detailArchive = 'Archive';
-  static const String detailDelete = 'Delete';
-  static const String detailNotFound = 'This habit is gone';
-  static const String detailNotFoundBody =
-      'It was deleted, or archived from another screen.';
-  static const String detailChecklistHint = 'Tap an item to tick it';
-  static const String detailCountHint = 'Each tap adds one step';
-  static const String detailQuitHint = 'Clean by default. Report a slip below.';
-  static const String deleteTitle = 'Delete this habit?';
-  static const String deleteBody =
-      'Its history goes with it. This cannot be undone.';
-  static const String cancel = 'Cancel';
-  static const String gotIt = 'Got it';
+  static String get dayCompleteTitle =>
+      _t('dayCompleteTitle', 'Everything done');
 
-  // Score explainer
-  static const String scoreTitle = 'What is Habit Score?';
-  static const List<String> scoreParagraphs = <String>[
+  static String get dayCompleteBody =>
+      _t('dayCompleteBody', 'Nothing left today. The grid keeps score.');
+
+  static String get quitHabit => _t('quitHabit', 'Clean');
+
+  static String get markSlip => _t('markSlip', 'Mark slip');
+
+  static String get undoSlip => _t('undoSlip', 'Undo slip');
+
+  static String get slipped => _t('slipped', 'Slipped');
+
+  static String get permitted => _t('permitted', 'Done');
+
+  static String get loadFailedTitle =>
+      _t('loadFailedTitle', 'Could not open your habits');
+
+  static String get loadFailedBody => _t(
+    'loadFailedBody',
+    'The database could not be read. Your data is still on the device.',
+  );
+
+  static String get retry => _t('retry', 'Try again');
+
+  static String get newHabit => _t('newHabit', 'New habit');
+
+  static String get editHabit => _t('editHabit', 'Edit habit');
+
+  static String get edit => _t('edit', 'Edit');
+
+  static String get save => _t('save', 'Save');
+
+  static String get saveHabit => _t('saveHabit', 'Save habit');
+
+  static String get fieldDescriptionHint =>
+      _t('fieldDescriptionHint', 'Optional note or cue (e.g. before bed)');
+
+  static String get addCategory => _t('addCategory', 'Add');
+
+  static String get remove => _t('remove', 'Remove');
+
+  static String get fieldName => _t('fieldName', 'Name');
+
+  static String get fieldNameHint => _t('fieldNameHint', 'Read 20 pages');
+
+  static String get fieldDescription => _t('fieldDescription', 'Description');
+
+  static String get fieldOptional => _t('fieldOptional', 'Optional');
+
+  static String get sectionColour => _t('sectionColour', 'Colour');
+
+  static String get sectionIcon => _t('sectionIcon', 'Icon');
+
+  static String get startDate => _t('startDate', 'Start date');
+
+  static String get startDateHint => _t(
+    'startDateHint',
+    'When you began. Streaks and scores count from here, so back-dating a habit you have '
+        'been keeping for a while gives you its real history.',
+  );
+
+  static String get startDateToday => _t('startDateToday', 'Today');
+
+  static String get sectionType => _t('sectionType', 'Type');
+
+  static String get sectionFrequency => _t('sectionFrequency', 'How often');
+
+  static String get sectionTracking =>
+      _t('sectionTracking', 'How you track it');
+
+  static String get typeBuild => _t('typeBuild', 'Build');
+
+  static String get typeQuit => _t('typeQuit', 'Quit');
+
+  static String get typeBuildHint =>
+      _t('typeBuildHint', 'Do it regularly. Tap to mark the day done.');
+
+  static String get typeQuitHint =>
+      _t('typeQuitHint', 'Clean by default. Only mark the days you slip.');
+
+  static String get freqEveryday => _t('freqEveryday', 'Every day');
+
+  static String get freqWeekdays => _t('freqWeekdays', 'Days of the week');
+
+  static String get freqMonthDays => _t('freqMonthDays', 'Days of the month');
+
+  static String get freqQuota => _t('freqQuota', 'A few times');
+
+  static String get trackingTick => _t('trackingTick', 'Tap');
+
+  static String get trackingCount => _t('trackingCount', 'Count');
+
+  static String get trackingChecklist => _t('trackingChecklist', 'Checklist');
+
+  static String get trackingTickHint =>
+      _t('trackingTickHint', 'Tap once to mark the day done.');
+
+  static String get trackingCountHint => _t(
+    'trackingCountHint',
+    'Each tap adds your step. The day is done at the goal.',
+  );
+
+  static String get trackingChecklistHint =>
+      _t('trackingChecklistHint', 'The day is done when every item is ticked.');
+
+  static String get fieldGoal => _t('fieldGoal', 'Daily goal');
+
+  static String get fieldUnit => _t('fieldUnit', 'Unit');
+
+  static String get fieldUnitHint => _t('fieldUnitHint', 'pages, km, minutes');
+
+  static String get fieldStep => _t('fieldStep', 'Each tap adds');
+
+  static String get remindMe => _t('remindMe', 'Remind me');
+
+  static String get reminderOff => _t('reminderOff', 'Off');
+
+  static String get reminderBody =>
+      _t('reminderBody', 'A minute for your habit.');
+
+  static String get reminderChannelName =>
+      _t('reminderChannelName', 'Habit reminders');
+
+  static String get reminderChannelDescription => _t(
+    'reminderChannelDescription',
+    'Daily reminders for the habits you set them on.',
+  );
+
+  static String get reminderDenied => _t(
+    'reminderDenied',
+    'Notifications are switched off for Drift. Turn them on in system settings to '
+        'use reminders.',
+  );
+
+  static String get reminderPickTime => _t('reminderPickTime', 'Time');
+
+  static String get checklistItemHint => _t('checklistItemHint', 'Item name');
+
+  static String get checklistAdd => _t('checklistAdd', 'Add');
+
+  static String get checklistEmpty => _t('checklistEmpty', 'No items yet');
+
+  static String get perWeek => _t('perWeek', 'times a week');
+
+  static String get perMonth => _t('perMonth', 'times a month');
+
+  static String get validationTitle => _t('validationTitle', 'Give it a name');
+
+  static String get validationWeekdays =>
+      _t('validationWeekdays', 'Pick at least one day');
+
+  static String get validationMonthDays =>
+      _t('validationMonthDays', 'Pick at least one day of the month');
+
+  static String get validationQuota =>
+      _t('validationQuota', 'Pick a number of times');
+
+  static String get validationGoal =>
+      _t('validationGoal', 'Use a whole number above zero');
+
+  static String get validationChecklist =>
+      _t('validationChecklist', 'Add at least one item');
+
+  static String get saveFailed =>
+      _t('saveFailed', 'Could not save. Nothing was changed.');
+
+  static String get detailStreak => _t('detailStreak', 'Current streak');
+
+  static String get detailBest => _t('detailBest', 'Best streak');
+
+  static String get detailScore => _t('detailScore', 'Score');
+
+  static String get detailHistory => _t('detailHistory', 'History');
+
+  static String get detailArchive => _t('detailArchive', 'Archive');
+
+  static String get detailDelete => _t('detailDelete', 'Delete');
+
+  static String get detailNotFound =>
+      _t('detailNotFound', 'This habit is gone');
+
+  static String get detailNotFoundBody => _t(
+    'detailNotFoundBody',
+    'It was deleted, or archived from another screen.',
+  );
+
+  static String get detailChecklistHint =>
+      _t('detailChecklistHint', 'Tap an item to tick it');
+
+  static String get detailCountHint =>
+      _t('detailCountHint', 'Each tap adds one step');
+
+  static String get detailQuitHint =>
+      _t('detailQuitHint', 'Clean by default. Report a slip below.');
+
+  static String get detailCheckOtherDates =>
+      _t('detailCheckOtherDates', 'Check other dates');
+
+  static String get checkDaysHintMulti => _t(
+    'checkDaysHintMulti',
+    'Tap the days you did it, then confirm. Already-done days stay as they are.',
+  );
+
+  static String get checkDaysHintSingle => _t(
+    'checkDaysHintSingle',
+    'Pick a day — the action below will apply to it.',
+  );
+
+  static String get checkDaysLegendSelected =>
+      _t('checkDaysLegendSelected', 'Selected');
+
+  static String get previousMonth => _t('previousMonth', 'Previous month');
+
+  static String get nextMonth => _t('nextMonth', 'Next month');
+
+  static String checkDaysSelected(int count) =>
+      switch (AppLocaleScope.current) {
+        AppLocale.en => count == 1 ? '1 day selected' : '$count days selected',
+        AppLocale.es =>
+          count == 1 ? '1 día seleccionado' : '$count días seleccionados',
+        AppLocale.ar =>
+          count == 0
+              ? 'لم يُختر شيء'
+              : count == 1
+              ? 'يوم واحد مختار'
+              : count == 2
+              ? 'يومان مختاران'
+              : '$count ${days(count)} مختارة',
+      };
+
+  static String get detailBackToToday => _t('detailBackToToday', 'Today');
+
+  static String get detailBeforeStartHint => _t(
+    'detailBeforeStartHint',
+    'Before this habit began — checking it extends its history.',
+  );
+
+  static String get deleteTitle => _t('deleteTitle', 'Delete this habit?');
+
+  static String get deleteBody =>
+      _t('deleteBody', 'Its history goes with it. This cannot be undone.');
+
+  static String get cancel => _t('cancel', 'Cancel');
+
+  static String get confirm => _t('confirm', 'Confirm');
+
+  static String get gotIt => _t('gotIt', 'Got it');
+
+  static String get scoreTitle => _t('scoreTitle', 'What is Habit Score?');
+
+  static List<String> get scoreParagraphs => _lt('scoreParagraphs', <String>[
     'A score, not a streak. A streak asks how long since you last broke it — one missed '
         'day erases four months. This asks how strong the habit is right now.',
     'Recent days count more than old ones, so getting back on track pulls the number up '
@@ -143,147 +310,502 @@ abstract final class AppStrings {
         'punished for Tuesday.',
     'A flexible quota — three times a week — has no daily target to measure against, so '
         'it shows no score here. Its streak is what to watch.',
-  ];
-  static const String scoreFootnote =
-      'Between 0 and 100. It grows fast at first and takes steady effort to keep rising.';
-  static const String streakVsScore = 'Streak and score';
-  static const String archive = 'Archive';
-  static const String appearance = 'Appearance';
-  static const String appearanceDark = 'Dark';
-  static const String appearanceLight = 'Light';
-  static const String appearanceSystem = 'System';
-  static const String archiveEmpty = 'Nothing archived';
-  static const String archiveEmptyBody =
-      'Archived habits keep their history and can come back at any time.';
-  static const String offDay = 'Not scheduled';
-  static const String statusDone = 'Done';
-  static const String statusPartial = 'Partial';
-  static const String statusMissed = 'Missed';
-  static const String statusClean = 'Clean';
-  static const String statusSlipped = 'Slipped';
-  static const String milestones = 'Milestones';
-  static const String achievements = 'Achievements';
-  static const String allBadgesEarned = 'Every badge earned.';
-  static String ofBadges(int total) => 'of $total badges';
-  static String daysToBadge(int days) =>
-      days == 1 ? 'One day to the next badge' : '$days days to the next badge';
-  static const String notes = 'Notes';
-  static const String categories = 'Categories';
-  static const String settings = 'Settings';
-  static const String layout = 'Layout';
-  static const String layoutList = 'List';
-  static const String layoutGrid = 'Grid';
-  static const String layoutAgenda = 'Agenda';
-  static const String shareProgress = 'Share Progress';
-  static const String habitsColumn = 'Habits';
-  static const String shareCardTone = 'Card tone';
-  static const String shareCard = 'Share a card';
-  static const String shareCardBody =
-      'A picture of this month. Nothing leaves the device until you share it.';
-  static const String shareCardEmpty =
-      'Nothing recorded this month yet, so the card would be blank.';
-  static const String share = 'Share';
-  static const String previous = '‹';
-  static const String next = '›';
-  static const String sharePeriodMonth = 'Month';
-  static const String sharePeriodYear = 'Year';
-  static const String shareYearCaption = 'A year of it';
-  static const String shareChooseHabits = 'Habits on the card';
-  static const String sharePickAll = 'All';
-  static const String sharePickNone = 'None';
-  static String shareHabits(int count) => 'Habits $count';
-  static String shareCardFooter(int count) =>
-      count == 1 ? '1 habit' : '$count habits';
-  static const String shareFailed = 'Could not make the image.';
-  static const String backup = 'Backup';
-  static const String backupBody =
-      'Backups are files on this device. Nothing is uploaded anywhere.';
-  static const String backupNow = 'Back up now';
-  static const String restore = 'Restore';
-  static const String backupSubject = 'Drift backup';
-  static const String backupNothing = 'Nothing to back up yet.';
-  static const String backupNone = 'No backups found on this device.';
-  static const String restoreTitle = 'Restore from a backup?';
-  static const String restoreBody =
-      'This replaces everything on this device with the newest backup. Anything '
-      'recorded since it was made is lost.';
-  static const String restoreDone = 'Restored.';
-  static String backupMade(String file) => 'Saved $file';
-  static String backupFailed(String reason) => 'Could not finish: $reason';
-  static const String categoryNone = 'None';
-  static const String categoryNew = 'New category';
-  static const String categoryNameHint = 'Name';
-  static const String categoryEmpty = 'No categories yet';
-  static const String categoryEmptyBody =
-      'Group habits by area — health, work, home — without changing how they behave.';
-  static const String categoryDuplicate = 'That name is already used.';
-  static const String categoryDeleteTitle = 'Delete this category?';
-  static const String categoryDeleteBody =
-      'The habits filed under it are kept and become unfiled.';
-  static const String statistics = 'Statistics';
-  static const String statCompletion = 'Completion rate';
-  static const String statDaysKept = 'Days kept';
-  static const String statBestDay = 'Best day';
-  static const String statBestStreak = 'Best streak';
-  static const String statSlips = 'Slips';
-  static const String statMonths = 'By month';
-  static const String statWeekdays = 'By weekday';
-  static const String statTrend = 'Last two weeks';
-  static const String statTrendEmpty = 'Not enough history yet.';
-  static const String statEmpty =
-      'Nothing to measure yet. Statistics appear once this habit has a few days.';
+  ]);
+
+  static String get scoreFootnote => _t(
+    'scoreFootnote',
+    'Between 0 and 100. It grows fast at first and takes steady effort to keep rising.',
+  );
+
+  static String get streakVsScore => _t('streakVsScore', 'Streak and score');
+
+  static String get archive => _t('archive', 'Archive');
+
+  static String get appearance => _t('appearance', 'Appearance');
+
+  static String get appearanceDark => _t('appearanceDark', 'Dark');
+
+  static String get appearanceLight => _t('appearanceLight', 'Cream Light');
+
+  static String get appearanceSystem => _t('appearanceSystem', 'System');
+
+  static String get archiveEmpty => _t('archiveEmpty', 'Nothing archived');
+
+  static String get archiveEmptyBody => _t(
+    'archiveEmptyBody',
+    'Archived habits keep their history and can come back at any time.',
+  );
+
+  static String get offDay => _t('offDay', 'Not scheduled');
+
+  static String get statusDone => _t('statusDone', 'Done');
+
+  static String get todayDone => _t('todayDone', 'Today done');
+
+  static String get doneToday => _t('doneToday', 'Done today');
+
+  static String bestLine(int best) => switch (AppLocaleScope.current) {
+    AppLocale.en => 'Best: $best',
+    AppLocale.ar => 'الأفضل: $best',
+    AppLocale.es => 'Mejor: $best',
+  };
+
+  static String get scoreWord => _t('scoreWord', 'Score');
+
+  static String lastWeeks(int weeks) => switch (AppLocaleScope.current) {
+    AppLocale.en => 'Last $weeks weeks',
+    AppLocale.ar =>
+      weeks == 1
+          ? 'آخر أسبوع'
+          : weeks == 2
+          ? 'آخر أسبوعين'
+          : 'آخر $weeks أسابيع',
+    AppLocale.es => weeks == 1 ? 'Última semana' : 'Últimas $weeks semanas',
+  };
+
+  static String get statusPartial => _t('statusPartial', 'Partial');
+
+  static String get statusMissed => _t('statusMissed', 'Missed');
+
+  static String get statusClean => _t('statusClean', 'Clean');
+
+  static String get statusSlipped => _t('statusSlipped', 'Slipped');
+
+  static String get milestones => _t('milestones', 'Milestones');
+
+  static String get achievements => _t('achievements', 'Achievements');
+
+  static String get allBadgesEarned =>
+      _t('allBadgesEarned', 'Every badge earned.');
+
+  static String ofBadges(int total) => switch (AppLocaleScope.current) {
+    AppLocale.en => 'of $total badges',
+    AppLocale.ar => 'من $total شارات',
+    AppLocale.es => 'de $total insignias',
+  };
+
+  static String daysToBadge(int days) => switch (AppLocaleScope.current) {
+    AppLocale.en =>
+      days == 1 ? 'One day to the next badge' : '$days days to the next badge',
+    AppLocale.es =>
+      days == 1
+          ? 'Un día para la siguiente insignia'
+          : '$days días para la siguiente insignia',
+    AppLocale.ar =>
+      days == 1
+          ? 'يوم واحد للشارة التالية'
+          : days == 2
+          ? 'يومان للشارة التالية'
+          : '$days ${AppStrings.days(days)} للشارة التالية',
+  };
+
+  static String get notes => _t('notes', 'Notes');
+
+  static String get categories => _t('categories', 'Categories');
+
+  static String get settings => _t('settings', 'Settings');
+
+  static String get language => _t('language', 'Language');
+
+  static String get layout => _t('layout', 'Layout');
+
+  static String get layoutList => _t('layoutList', 'List');
+
+  static String get layoutGrid => _t('layoutGrid', 'Grid');
+
+  static String get layoutAgenda => _t('layoutAgenda', 'Agenda');
+
+  static String get shareProgress => _t('shareProgress', 'Share progress');
+
+  static String get shareCardAction => _t('shareCardAction', 'Share card');
+
+  static String get back => _t('back', 'Back');
+
+  static String get habitsColumn => _t('habitsColumn', 'Habits');
+
+  static String get shareCardTone => _t('shareCardTone', 'Card tone');
+
+  static String get shareCard => _t('shareCard', 'Share a card');
+
+  static String get shareCardBody => _t(
+    'shareCardBody',
+    'A picture of this month. Nothing leaves the device until you share it.',
+  );
+
+  static String get shareCardEmpty => _t(
+    'shareCardEmpty',
+    'Nothing recorded this month yet, so the card would be blank.',
+  );
+
+  static String get share => _t('share', 'Share');
+
+  static String get previous => _t('previous', '‹');
+
+  static String get next => _t('next', '›');
+
+  static String get sharePeriodMonth => _t('sharePeriodMonth', 'Month');
+
+  static String get sharePeriodYear => _t('sharePeriodYear', 'Year');
+
+  static String get shareYearCaption => _t('shareYearCaption', 'A year of it');
+
+  static String get shareChooseHabits =>
+      _t('shareChooseHabits', 'Habits on the card');
+
+  static String get sharePickAll => _t('sharePickAll', 'All');
+
+  static String get sharePickNone => _t('sharePickNone', 'None');
+
+  static String shareHabits(int count) => switch (AppLocaleScope.current) {
+    AppLocale.en => 'Habits $count',
+    AppLocale.ar => 'العادات $count',
+    AppLocale.es => 'Hábitos $count',
+  };
+
+  static String shareCardFooter(int count) => switch (AppLocaleScope.current) {
+    AppLocale.en => count == 1 ? '1 habit' : '$count habits',
+    AppLocale.es => count == 1 ? '1 hábito' : '$count hábitos',
+    AppLocale.ar =>
+      count == 1
+          ? 'عادة واحدة'
+          : count == 2
+          ? 'عادتان'
+          : '$count ${days(count)}',
+  };
+
+  static String get shareFailed =>
+      _t('shareFailed', 'Could not make the image.');
+
+  static String get backup => _t('backup', 'Backup');
+
+  static String get backupBody => _t(
+    'backupBody',
+    'Backups are files on this device. Nothing is uploaded anywhere.',
+  );
+
+  static String get backupNow => _t('backupNow', 'Back up now');
+
+  static String get restore => _t('restore', 'Restore');
+
+  static String get backupSubject => _t('backupSubject', 'Drift backup');
+
+  static String get backupNothing =>
+      _t('backupNothing', 'Nothing to back up yet.');
+
+  static String get backupNone =>
+      _t('backupNone', 'No backups found on this device.');
+
+  static String get restoreTitle =>
+      _t('restoreTitle', 'Restore from a backup?');
+
+  static String get restoreBody => _t(
+    'restoreBody',
+    'This replaces everything on this device with the newest backup. Anything '
+        'recorded since it was made is lost.',
+  );
+
+  static String get restoreDone => _t('restoreDone', 'Restored.');
+
+  static String backupMade(String file) => switch (AppLocaleScope.current) {
+    AppLocale.en => 'Saved $file',
+    AppLocale.ar => 'تم حفظ $file',
+    AppLocale.es => 'Guardado $file',
+  };
+
+  static String backupFailed(String reason) => switch (AppLocaleScope.current) {
+    AppLocale.en => 'Could not finish: $reason',
+    AppLocale.ar => 'تعذّر الإنهاء: $reason',
+    AppLocale.es => 'No se pudo terminar: $reason',
+  };
+
+  static String get categoryNone => _t('categoryNone', 'None');
+
+  static String get categoryNew => _t('categoryNew', 'New category');
+
+  static String get categoryNameHint => _t('categoryNameHint', 'Name');
+
+  static String get categoryEmpty => _t('categoryEmpty', 'No categories yet');
+
+  static String get categoryEmptyBody => _t(
+    'categoryEmptyBody',
+    'Group habits by area — health, work, home — without changing how they behave.',
+  );
+
+  static String get categoryDuplicate =>
+      _t('categoryDuplicate', 'That name is already used.');
+
+  static String get categoryDeleteTitle =>
+      _t('categoryDeleteTitle', 'Delete this category?');
+
+  static String get categoryDeleteBody => _t(
+    'categoryDeleteBody',
+    'The habits filed under it are kept and become unfiled.',
+  );
+
+  static String get statistics => _t('statistics', 'Statistics');
+
+  static String get statCompletion => _t('statCompletion', 'Completion rate');
+
+  static String get statDaysKept => _t('statDaysKept', 'Days kept');
+
+  static String get statBestDay => _t('statBestDay', 'Best day');
+
+  static String get statBestStreak => _t('statBestStreak', 'Best streak');
+
+  static String get statSlips => _t('statSlips', 'Slips');
+
+  static String get statMonths => _t('statMonths', 'By month');
+
+  static String get statWeekdays => _t('statWeekdays', 'By day of week');
+
+  static String get statPeriodWeek => _t('statPeriodWeek', 'Week');
+
+  static String get statPeriodMonth => _t('statPeriodMonth', 'Month');
+
+  static String get statPeriodAll => _t('statPeriodAll', 'All time');
+
+  static String get statScore => _t('statScore', 'Habit score');
+
+  static String get statCompletions => _t('statCompletions', 'Completions');
+
+  static String get streakHistory => _t('streakHistory', 'Streak history');
+
+  static String get streakHistoryEmpty =>
+      _t('streakHistoryEmpty', 'No streaks yet.');
+
+  static String get activeStreak => _t('activeStreak', 'Active streak');
+
+  static String get streakWord => _t('streakWord', 'Streak');
+
+  static String elapsedOf(int completed, int elapsed) =>
+      switch (AppLocaleScope.current) {
+        AppLocale.en => '$completed / $elapsed elapsed',
+        AppLocale.ar => '$completed / $elapsed منقضية',
+        AppLocale.es => '$completed / $elapsed transcurridos',
+      };
+
+  static String get unlockedTitle => _t('unlockedTitle', 'Unlocked');
+
+  static String get upNextTitle => _t('upNextTitle', 'Up next');
+
+  static String earnedCount(int count) => switch (AppLocaleScope.current) {
+    AppLocale.en => '$count earned',
+    AppLocale.ar => 'تم اكتساب $count',
+    AppLocale.es => count == 1 ? '1 ganada' : '$count ganadas',
+  };
+
+  static String remainingCount(int count) => switch (AppLocaleScope.current) {
+    AppLocale.en => '$count remaining',
+    AppLocale.ar => 'تبقّى $count',
+    AppLocale.es => count == 1 ? 'queda 1' : 'quedan $count',
+  };
+
+  static String badgesTitle(String habitTitle) =>
+      switch (AppLocaleScope.current) {
+        AppLocale.en => '$habitTitle badges',
+        AppLocale.ar => 'شارات $habitTitle',
+        AppLocale.es => 'Insignias de $habitTitle',
+      };
+
+  static String nextBadgeLine(String name, int threshold, int daysTo) =>
+      switch (AppLocaleScope.current) {
+        AppLocale.en =>
+          'Next up: $name ($threshold ${days(threshold)} streak) · '
+              '$daysTo ${days(daysTo)} to go',
+        AppLocale.es =>
+          'Siguiente: $name (racha de $threshold ${days(threshold)}) · '
+              'faltan $daysTo ${days(daysTo)}',
+        AppLocale.ar =>
+          'التالية: $name ($threshold ${days(threshold)} من السلسلة) · '
+              'تبقّى $daysTo ${days(daysTo)}',
+      };
+
+  static String get badgeFirstStep => _t('badgeFirstStep', 'First Step');
+
+  static String badgeName(int threshold) => switch (AppLocaleScope.current) {
+    AppLocale.en => switch (threshold) {
+      1 => 'Day One',
+      3 => '3-Day Spark',
+      7 => 'Week Warrior',
+      14 => 'Fortnight',
+      21 => 'Three-Week Run',
+      30 => 'Month Master',
+      60 => 'Two Months',
+      100 => 'Century Club',
+      365 => 'Year Legend',
+      _ => '$threshold-day streak',
+    },
+    AppLocale.ar => switch (threshold) {
+      1 => 'اليوم الأول',
+      3 => 'شرارة 3 أيام',
+      7 => 'محارب الأسبوع',
+      14 => 'أسبوعان',
+      21 => 'ثلاثة أسابيع',
+      30 => 'سيد الشهر',
+      60 => 'شهران',
+      100 => 'نادي المئة',
+      365 => 'أسطورة السنة',
+      _ => 'سلسلة $threshold يوم',
+    },
+    AppLocale.es => switch (threshold) {
+      1 => 'Día uno',
+      3 => 'Chispa de 3 días',
+      7 => 'Guerrero semanal',
+      14 => 'Quincena',
+      21 => 'Tres semanas',
+      30 => 'Maestro del mes',
+      60 => 'Dos meses',
+      100 => 'Club del siglo',
+      365 => 'Leyenda del año',
+      _ => 'Racha de $threshold días',
+    },
+  };
+
+  static String get statTrend => _t('statTrend', 'Last two weeks');
+
+  static String get statTrendEmpty =>
+      _t('statTrendEmpty', 'Not enough history yet.');
+
+  static String get statEmpty => _t(
+    'statEmpty',
+    'Nothing to measure yet. Statistics appear once this habit has a few days.',
+  );
+
   static String statOfDays(int completed, int required) =>
-      '$completed of $required days';
-  static const String noteHint = 'What happened?';
-  static const String noteAdd = 'Add';
-  static const String noteAddPhoto = 'Photo';
-  static const String noteAddVoice = 'Voice';
-  static const String newNote = 'New note';
-  static const String noteHintLong =
-      'What happened? How did it feel? Anything worth remembering.';
-  static const String voiceRecording = 'Listening';
-  static const String voiceDone = 'Use this recording';
-  static const String voiceUnavailable =
-      'The microphone is not available. Check the permission in system settings.';
-  static const String noteStop = 'Stop';
-  static const String notePlay = 'Play';
-  static const String notePlaying = 'Playing';
-  static const String noteEmpty = 'Nothing written yet.';
-  static const String noteDelete = 'Delete';
-  static const String noteFailed = 'Could not save that note.';
-  static const String milestonesEmpty =
-      'Milestones appear here as your streaks grow.';
-  static const String milestoneStarted = 'Started tracking';
-  static const String milestoneSlip = 'Slipped';
-  static const String milestoneNote = 'Wrote a note';
-  static const String milestonePhoto = 'Added a photo';
-  static const String milestoneVoice = 'Recorded a voice note';
-  static const String milestonePerfectMonth = 'A perfect month';
-  static String milestoneStreak(int days) =>
-      days == 1 ? '1 day streak unlocked' : '$days day streak unlocked';
-  static String milestoneComeback(int days) =>
-      days == 1 ? 'Back after a day off' : 'Back after $days days off';
-  static String milestoneMonthDays(int days) => 'Every day, $days of them';
+      switch (AppLocaleScope.current) {
+        AppLocale.en => '$completed of $required days',
+        AppLocale.ar => '$completed من $required ${days(required)}',
+        AppLocale.es => '$completed de $required ${days(required)}',
+      };
 
-  /// The unit beside a hero figure: "day" / "days".
-  static String days(int count) => count == 1 ? 'day' : 'days';
+  static String get noteHint => _t('noteHint', 'What happened?');
 
-  /// "1 day streak" / "12 day streak".
-  static String streakDays(int days) =>
-      days == 1 ? '1 day streak' : '$days day streak';
+  static String get noteAdd => _t('noteAdd', 'Add');
 
-  /// "3 of 5 today".
+  static String get noteAddPhoto => _t('noteAddPhoto', 'Photo');
+
+  static String get noteAddVoice => _t('noteAddVoice', 'Voice');
+
+  static String get newNote => _t('newNote', 'New note');
+
+  static String get noteHintLong => _t(
+    'noteHintLong',
+    'What happened? How did it feel? Anything worth remembering.',
+  );
+
+  static String get voiceRecording => _t('voiceRecording', 'Listening');
+
+  static String get voiceDone => _t('voiceDone', 'Use this recording');
+
+  static String get voiceUnavailable => _t(
+    'voiceUnavailable',
+    'The microphone is not available. Check the permission in system settings.',
+  );
+
+  static String get noteStop => _t('noteStop', 'Stop');
+
+  static String get notePlay => _t('notePlay', 'Play');
+
+  static String get notePlaying => _t('notePlaying', 'Playing');
+
+  static String get noteEmpty => _t('noteEmpty', 'Nothing written yet.');
+
+  static String get noteDelete => _t('noteDelete', 'Delete');
+
+  static String get noteFailed => _t('noteFailed', 'Could not save that note.');
+
+  static String get milestonesEmpty =>
+      _t('milestonesEmpty', 'Milestones appear here as your streaks grow.');
+
+  static String get milestoneStarted =>
+      _t('milestoneStarted', 'Started tracking');
+
+  static String get milestoneSlip => _t('milestoneSlip', 'Slipped');
+
+  static String get milestoneNote => _t('milestoneNote', 'Wrote a note');
+
+  static String get milestonePhoto => _t('milestonePhoto', 'Added a photo');
+
+  static String get milestoneVoice =>
+      _t('milestoneVoice', 'Recorded a voice note');
+
+  static String get milestonePerfectMonth =>
+      _t('milestonePerfectMonth', 'A perfect month');
+
+  static String milestoneStreak(int days) => switch (AppLocaleScope.current) {
+    AppLocale.en =>
+      days == 1 ? '1 day streak unlocked' : '$days day streak unlocked',
+    AppLocale.es =>
+      days == 1
+          ? 'Racha de 1 día desbloqueada'
+          : 'Racha de $days días desbloqueada',
+    AppLocale.ar =>
+      days == 1 ? 'فُتحت سلسلة يوم واحد' : 'فُتحت سلسلة $days ${AppStrings.days(days)}',
+  };
+
+  static String milestoneComeback(int days) => switch (AppLocaleScope.current) {
+    AppLocale.en =>
+      days == 1 ? 'Back after a day off' : 'Back after $days days off',
+    AppLocale.es =>
+      days == 1 ? 'Vuelta tras un día libre' : 'Vuelta tras $days días libres',
+    AppLocale.ar =>
+      days == 1 ? 'عودة بعد يوم راحة' : 'عودة بعد $days ${AppStrings.days(days)} راحة',
+  };
+
+  static String milestoneMonthDays(int days) =>
+      switch (AppLocaleScope.current) {
+        AppLocale.en => 'Every day, $days of them',
+        AppLocale.ar => 'كل يوم، $days منها',
+        AppLocale.es => 'Todos los días, $days de ellos',
+      };
+
+  static String days(int count) => switch (AppLocaleScope.current) {
+    AppLocale.en => count == 1 ? 'day' : 'days',
+    AppLocale.es => count == 1 ? 'día' : 'días',
+    AppLocale.ar =>
+      count == 1
+          ? 'يوم'
+          : count == 2
+          ? 'يومان'
+          : (count >= 3 && count <= 10)
+          ? 'أيام'
+          : 'يومًا',
+  };
+
+  static String streakDays(int days) => switch (AppLocaleScope.current) {
+    AppLocale.en => days == 1 ? '1 day streak' : '$days day streak',
+    AppLocale.es => '$days ${AppStrings.days(days)} de racha',
+    AppLocale.ar => '$days ${AppStrings.days(days)} من السلسلة',
+  };
+
   static String countProgress(int current, int goal) =>
-      '$current of $goal today';
+      switch (AppLocaleScope.current) {
+        AppLocale.en => '$current of $goal today',
+        AppLocale.ar => '$current من $goal اليوم',
+        AppLocale.es => '$current de $goal hoy',
+      };
 
-  /// "2 of 4 items".
-  static String checklistProgress(int done, int total) => '$done of $total items';
+  static String checklistProgress(int done, int total) =>
+      switch (AppLocaleScope.current) {
+        AppLocale.en => '$done of $total items',
+        AppLocale.ar => '$done من $total عناصر',
+        AppLocale.es => '$done de $total elementos',
+      };
 
-  /// "2 of 3 this week".
   static String quotaProgress(int done, int target, String period) =>
-      '$done of $target $period';
+      switch (AppLocaleScope.current) {
+        AppLocale.en => '$done of $target $period',
+        AppLocale.ar => '$done من $target $period',
+        AppLocale.es => '$done de $target $period',
+      };
 
-  /// Accessible label for a day cell, e.g. "Thursday 10 December, done".
-  static String dayCellSemantics(String weekday, int day, {required bool done}) =>
-      '$weekday $day, ${done ? 'done' : 'not done'}';
+  static String dayCellSemantics(
+    String weekday,
+    int day, {
+    required bool done,
+  }) => switch (AppLocaleScope.current) {
+    AppLocale.en => '$weekday $day, ${done ? 'done' : 'not done'}',
+    AppLocale.es => '$weekday $day, ${done ? 'hecho' : 'no hecho'}',
+    AppLocale.ar => '$weekday $day، ${done ? 'منجز' : 'غير منجز'}',
+  };
 }

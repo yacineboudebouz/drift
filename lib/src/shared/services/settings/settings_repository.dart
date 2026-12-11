@@ -8,6 +8,7 @@ import '../database/app_database.dart';
 /// lost preference, which is the kind of bug nobody reports and nobody can reproduce.
 abstract final class SettingsKeys {
   static const String themeMode = 'theme_mode';
+  static const String language = 'language';
 }
 
 /// Reads and writes the app's key/value preferences.

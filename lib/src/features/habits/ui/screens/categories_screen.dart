@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/content/app_strings.dart';
 import '../../../../shared/design/design.dart';
 import '../../../../shared/widgets/app_confirm_dialog.dart';
-import '../../../../shared/widgets/app_pill.dart';
 import '../../../../shared/widgets/app_surface.dart';
 import '../../../../shared/widgets/app_text_action.dart';
 import '../../data/providers/category_providers.dart';
@@ -74,74 +73,87 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: TextField(
-                          controller: _field,
-                          textCapitalization: TextCapitalization.words,
-                          style: text.bodyMedium,
-                          cursorColor: palette.onSurface,
-                          onSubmitted: (_) => _add(),
-                          decoration: InputDecoration(
-                            hintText: AppStrings.categoryNameHint,
-                            hintStyle: text.bodyMedium?.copyWith(
-                              color: palette.onSurfaceMuted,
-                            ),
-                            filled: true,
-                            fillColor: palette.surfaceSunken,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.md,
-                              vertical: AppSpacing.md,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: AppRadii.mdAll,
-                              borderSide: BorderSide(color: palette.border),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: AppRadii.mdAll,
-                              borderSide: BorderSide(color: palette.border),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: AppRadii.mdAll,
-                              borderSide: BorderSide(
-                                color: palette.onSurface,
-                                width: AppSizes.borderStrong,
+                          Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: TextField(
+                                  controller: _field,
+                                  textCapitalization: TextCapitalization.words,
+                                  style: text.bodyMedium,
+                                  cursorColor: palette.onSurface,
+                                  onSubmitted: (_) => _add(),
+                                  decoration: InputDecoration(
+                                    hintText: AppStrings.categoryNameHint,
+                                    hintStyle: text.bodyMedium?.copyWith(
+                                      color: palette.onSurfaceMuted,
+                                    ),
+                                    filled: true,
+                                    fillColor: palette.surfaceSunken,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: AppSpacing.md,
+                                      vertical: AppSpacing.md,
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: AppRadii.mdAll,
+                                      borderSide: BorderSide(
+                                        color: palette.border,
+                                      ),
+                                    ),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: AppRadii.mdAll,
+                                      borderSide: BorderSide(
+                                        color: palette.border,
+                                      ),
+                                    ),
+                                    focusedBorder: OutlineInputBorder(
+                                      borderRadius: AppRadii.mdAll,
+                                      borderSide: BorderSide(
+                                        color: palette.onSurface,
+                                        width: AppSizes.borderStrong,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              AppTextAction(
+                                label: AppStrings.noteAdd,
+                                onPressed: _add,
+                              ),
+                            ],
+                          ),
+                          if (_error != null) ...<Widget>[
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(
+                              _error!,
+                              style: text.bodySmall?.copyWith(
+                                color: palette.danger,
                               ),
                             ),
+                          ],
+                          const SizedBox(height: AppSpacing.md),
+                          HueRow(
+                            selected: _hue,
+                            onSelected: (double hue) {
+                              setState(() => _hue = hue);
+                            },
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      AppTextAction(
-                        label: AppStrings.noteAdd,
-                        onPressed: _add,
-                      ),
-                    ],
-                  ),
-                  if (_error != null) ...<Widget>[
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      _error!,
-                      style: text.bodySmall?.copyWith(color: palette.danger),
-                    ),
-                  ],
-                  const SizedBox(height: AppSpacing.md),
-                  HueRow(selected: _hue, onSelected: (double hue) {
-                    setState(() => _hue = hue);
-                  }),
                         ],
                       ),
                     ),
                   ),
                   switch (categories) {
-                    AsyncData<List<Category>>(value: final List<Category> list) =>
+                    AsyncData<List<Category>>(
+                      value: final List<Category> list,
+                    ) =>
                       list.isEmpty
                           ? const SliverPadding(
                               padding: EdgeInsets.symmetric(
                                 horizontal: AppSpacing.lg,
                               ),
-                              sliver: SliverToBoxAdapter(child: CategoryEmpty()),
+                              sliver: SliverToBoxAdapter(
+                                child: CategoryEmpty(),
+                              ),
                             )
                           : SliverPadding(
                               padding: const EdgeInsets.fromLTRB(
@@ -154,12 +166,13 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                                 itemCount: list.length,
                                 separatorBuilder: (_, _) =>
                                     const SizedBox(height: AppSpacing.sm),
-                                itemBuilder: (BuildContext context, int index) =>
-                                    CategoryTile(
-                                      category: list[index],
-                                      onDelete: () =>
-                                          _confirmDelete(list[index]),
-                                    ),
+                                itemBuilder:
+                                    (BuildContext context, int index) =>
+                                        CategoryTile(
+                                          category: list[index],
+                                          onDelete: () =>
+                                              _confirmDelete(list[index]),
+                                        ),
                               ),
                             ),
                     AsyncError<List<Category>>() => const SliverPadding(
@@ -280,7 +293,11 @@ class HueRow extends StatelessWidget {
 }
 
 class CategoryTile extends StatelessWidget {
-  const CategoryTile({super.key, required this.category, required this.onDelete});
+  const CategoryTile({
+    super.key,
+    required this.category,
+    required this.onDelete,
+  });
 
   final Category category;
   final VoidCallback onDelete;
@@ -340,29 +357,93 @@ class CategoryPicker extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final List<Category>? categories = ref.watch(categoriesProvider).value;
-    if (categories == null || categories.isEmpty) {
-      return const SizedBox.shrink();
-    }
+    final AppPalette palette = context.palette;
+    final TextTheme text = Theme.of(context).textTheme;
+    final List<Category> categories =
+        ref.watch(categoriesProvider).value ?? const <Category>[];
+
+    // Pastel when chosen — the category colour's palest step — paper when
+    // not. Tapping the chosen chip again clears the selection, so there is
+    // no separate "None" chip. Add is always here, even before the first
+    // category exists.
     return Wrap(
       spacing: AppSpacing.sm,
       runSpacing: AppSpacing.sm,
       children: <Widget>[
-        AppPill(
-          label: AppStrings.categoryNone,
-          isSelected: selectedId == null,
-          onTap: () => onSelected(null),
-        ),
         for (final Category category in categories)
-          AppPill(
+          Semantics(
+            button: true,
+            selected: selectedId == category.id,
             label: category.name,
-            isSelected: selectedId == category.id,
-            tone: selectedId == category.id
-                ? AppPillTone.accent
-                : AppPillTone.neutral,
-            hue: category.hue,
-            onTap: () => onSelected(category.id),
+            excludeSemantics: true,
+            child: GestureDetector(
+              onTap: () =>
+                  onSelected(selectedId == category.id ? null : category.id),
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                height: 40,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: selectedId == category.id
+                      ? context.habitRampFor(category.hue).weakest
+                      : palette.surface,
+                  borderRadius: AppRadii.pillAll,
+                  border: Border.all(
+                    color: palette.border,
+                    width: AppSizes.hairline,
+                  ),
+                ),
+                child: Text(
+                  category.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.labelLarge?.copyWith(
+                    color: palette.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
           ),
+        Semantics(
+          button: true,
+          label: AppStrings.addCategory,
+          excludeSemantics: true,
+          child: GestureDetector(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const CategoriesScreen()),
+            ),
+            behavior: HitTestBehavior.opaque,
+            child: Container(
+              height: 40,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: palette.surface,
+                borderRadius: AppRadii.pillAll,
+                border: Border.all(
+                  color: palette.border,
+                  width: AppSizes.hairline,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(AppIcons.add, size: 16, color: palette.accent),
+                  const SizedBox(width: AppSpacing.xs),
+                  Text(
+                    AppStrings.addCategory,
+                    style: text.labelLarge?.copyWith(
+                      color: palette.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }

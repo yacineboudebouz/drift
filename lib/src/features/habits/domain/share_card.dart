@@ -43,6 +43,11 @@ final class ShareCardRow {
 
   /// ISO weekday of the 1st, so the squares can sit under the right weekday letter.
   final int startWeekdayOffset;
+
+  /// How many days in the period were actually done — the count printed
+  /// beside the habit's name on the month card.
+  int get doneDays =>
+      intensities.where((double intensity) => intensity > 0).length;
 }
 
 /// A month or a year, as a picture worth sharing.
@@ -96,9 +101,8 @@ final class ShareCardData {
 
   /// Whether anything in the period has something in it — the difference between a card
   /// worth sharing and a blank grid.
-  bool get hasActivity => rows.any(
-    (ShareCardRow row) => row.intensities.any((double i) => i > 0),
-  );
+  bool get hasActivity =>
+      rows.any((ShareCardRow row) => row.intensities.any((double i) => i > 0));
 }
 
 /// Builds share cards.
@@ -271,7 +275,10 @@ abstract final class ShareCardRules {
   );
 
   /// Week columns needed for a year grid, for sizing it before it is drawn.
-  static int yearWeekColumns(Day yearStart, {int weekStartDay = kDefaultWeekStartDay}) {
+  static int yearWeekColumns(
+    Day yearStart, {
+    int weekStartDay = kDefaultWeekStartDay,
+  }) {
     final Day firstColumn = yearStart.startOfWeek(weekStartDay);
     final Day lastDay = Day(yearStart.year, 12, 31);
     final int span = lastDay.daysSince(firstColumn);

@@ -5,11 +5,12 @@ import 'dart:ui' show Brightness, Color;
 /// Roles are named by **what they do**, never by appearance — `onSurface`
 /// survives a rebrand or a dark mode, `greyLight` does not.
 ///
-/// The app is deliberately **chromaless**: there is no brand accent in this
-/// file. Every saturated colour in the product belongs to a habit (see
-/// [HabitColorRamp]), so the chrome is graphite and bone only. That is why
-/// [primary] is paper/ink rather than a hue — a brand accent would compete
-/// with thirty habit colours underneath it.
+/// Habit colours carry the product's saturation (see [HabitColorRamp]); the
+/// chrome stays near-neutral. The one exception is [accent], a brand blue
+/// rationed to two chrome moments — the selected day and the create
+/// button — that marks "you are here / make something" rather than
+/// decorating. [primary] in the colour scheme is still paper/ink: accent
+/// is a palette role, not a flood fill.
 abstract class AppPalette {
   const AppPalette();
 
@@ -44,6 +45,10 @@ abstract class AppPalette {
       border: _mix(a.border, b.border, t),
       borderStrong: _mix(a.borderStrong, b.borderStrong, t),
       focusRing: _mix(a.focusRing, b.focusRing, t),
+      accent: _mix(a.accent, b.accent, t),
+      onAccent: _mix(a.onAccent, b.onAccent, t),
+      success: _mix(a.success, b.success, t),
+      onSuccess: _mix(a.onSuccess, b.onSuccess, t),
       danger: _mix(a.danger, b.danger, t),
       onDanger: _mix(a.onDanger, b.onDanger, t),
       warning: _mix(a.warning, b.warning, t),
@@ -86,6 +91,20 @@ abstract class AppPalette {
 
   /// Keyboard focus and active selection outline.
   Color get focusRing;
+
+  /// The brand accent, rationed to the selected day and the create button.
+  Color get accent;
+
+  /// Content on [accent].
+  Color get onAccent;
+
+  /// A completed day's green — for the button that says "done" in words.
+  /// Habit colours still own completion everywhere else; this is reserved
+  /// for that one action so green never becomes a second habit palette.
+  Color get success;
+
+  /// Content on [success].
+  Color get onSuccess;
 
   /// Destructive actions and irreversible confirmations.
   Color get danger;
@@ -142,6 +161,18 @@ final class DarkPalette extends AppPalette {
   Color get focusRing => const Color(0xFFECEEF1);
 
   @override
+  Color get accent => const Color(0xFF7FB3FF);
+
+  @override
+  Color get onAccent => const Color(0xFF0B1E3A);
+
+  @override
+  Color get success => const Color(0xFF35C484);
+
+  @override
+  Color get onSuccess => const Color(0xFF052E1C);
+
+  @override
   Color get danger => const Color(0xFFE5484D);
 
   @override
@@ -157,8 +188,11 @@ final class DarkPalette extends AppPalette {
   Color get scrim => const Color(0xCC000000);
 }
 
-/// Punch Card, light. Bone paper — a cool neutral, explicitly not the warm
-/// cream that reads as a template default.
+/// Punch Card, light. Warm cream paper — the reference app's ground, so
+/// tinted habit cards read as objects sitting on the page.
+///
+/// The warning surfaces (score pill, wordmark disc) are this palette's amber
+/// at reduced strength over the cream; see the widgets that use them.
 final class LightPalette extends AppPalette {
   const LightPalette();
 
@@ -166,7 +200,7 @@ final class LightPalette extends AppPalette {
   Brightness get brightness => Brightness.light;
 
   @override
-  Color get background => const Color(0xFFF2F3F1);
+  Color get background => const Color(0xFFFAF3E0);
 
   @override
   Color get surface => const Color(0xFFFFFFFF);
@@ -175,25 +209,37 @@ final class LightPalette extends AppPalette {
   Color get surfaceElevated => const Color(0xFFFFFFFF);
 
   @override
-  Color get surfaceSunken => const Color(0xFFE9EBE8);
+  Color get surfaceSunken => const Color(0xFFEFE6CF);
 
   @override
   Color get onSurface => const Color(0xFF0D0F11);
 
   @override
-  Color get onSurfaceMuted => const Color(0xFF5C636B);
+  Color get onSurfaceMuted => const Color(0xFF6F6455);
 
   @override
-  Color get onSurfaceDisabled => const Color(0xFF9AA09C);
+  Color get onSurfaceDisabled => const Color(0xFFA99E86);
 
   @override
-  Color get border => const Color(0xFFDDE0DC);
+  Color get border => const Color(0xFFE6DCC2);
 
   @override
-  Color get borderStrong => const Color(0xFFC2C7C2);
+  Color get borderStrong => const Color(0xFFD8C7A2);
 
   @override
   Color get focusRing => const Color(0xFF0D0F11);
+
+  @override
+  Color get accent => const Color(0xFF2456D8);
+
+  @override
+  Color get onAccent => const Color(0xFFFFFFFF);
+
+  @override
+  Color get success => const Color(0xFF0E7C4F);
+
+  @override
+  Color get onSuccess => const Color(0xFFFFFFFF);
 
   @override
   Color get danger => const Color(0xFFCE2C31);
@@ -226,6 +272,10 @@ final class _LerpedPalette extends AppPalette {
     required this.border,
     required this.borderStrong,
     required this.focusRing,
+    required this.accent,
+    required this.onAccent,
+    required this.success,
+    required this.onSuccess,
     required this.danger,
     required this.onDanger,
     required this.warning,
@@ -255,6 +305,14 @@ final class _LerpedPalette extends AppPalette {
   final Color borderStrong;
   @override
   final Color focusRing;
+  @override
+  final Color accent;
+  @override
+  final Color onAccent;
+  @override
+  final Color success;
+  @override
+  final Color onSuccess;
   @override
   final Color danger;
   @override

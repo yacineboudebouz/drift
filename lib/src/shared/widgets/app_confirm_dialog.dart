@@ -26,14 +26,14 @@ class AppConfirmDialog extends StatelessWidget {
     required this.title,
     required this.body,
     required this.confirmLabel,
-    this.cancelLabel = AppStrings.cancel,
+    this.cancelLabel,
     this.isDestructive = false,
   });
 
   final String title;
   final String body;
   final String confirmLabel;
-  final String cancelLabel;
+  final String? cancelLabel;
   final bool isDestructive;
 
   @override
@@ -57,7 +57,7 @@ class AppConfirmDialog extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: AppButton(
-                  label: cancelLabel,
+                  label: cancelLabel ?? AppStrings.cancel,
                   tone: AppButtonTone.ghost,
                   onPressed: () => Navigator.of(context).pop(false),
                 ),

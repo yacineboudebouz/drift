@@ -9,7 +9,10 @@ void main() {
   group('shape', () {
     test('one row per habit, one cell per day of that month', () {
       final ShareCardData card = ShareCardRules.build(
-        habits: <Habit>[aHabit(id: 'a'), aHabit(id: 'b')],
+        habits: <Habit>[
+          aHabit(id: 'a'),
+          aHabit(id: 'b'),
+        ],
         logsByHabit: const <String, Map<Day, DayLog>>{},
         month: november,
       );
@@ -58,11 +61,11 @@ void main() {
 
     test('a counted day is proportional to its goal', () {
       final ShareCardData card = ShareCardRules.build(
-        habits: <Habit>[
-          aHabit(tracking: TrackingType.count, countGoal: 10),
-        ],
+        habits: <Habit>[aHabit(tracking: TrackingType.count, countGoal: 10)],
         logsByHabit: <String, Map<Day, DayLog>>{
-          'h1': logsOf(<Day, DayLog>{const Day(2026, 11, 5): const DayLog(count: 5)}),
+          'h1': logsOf(<Day, DayLog>{
+            const Day(2026, 11, 5): const DayLog(count: 5),
+          }),
         },
         month: november,
       );
@@ -137,7 +140,8 @@ void main() {
       Habit? habit,
       List<Habit>? habits,
     }) => ShareCardRules.build(
-      habits: habits ?? <Habit>[habit ?? aHabit(startDay: const Day(2026, 1, 1))],
+      habits:
+          habits ?? <Habit>[habit ?? aHabit(startDay: const Day(2026, 1, 1))],
       logsByHabit: logs,
       month: november,
       period: ShareCardPeriod.year,
@@ -403,6 +407,62 @@ void main() {
         weekStartDay: DateTime.sunday,
       );
       expect(sundayFirst.first, DateTime.sunday);
+    });
+  });
+
+  group('doneDays', () {
+    test('counts only the days that were done', () {
+      const ShareCardRow row = ShareCardRow(
+        title: 'Gym',
+        hue: 142,
+        iconIndex: 0,
+        streak: 0,
+        intensities: <double>[1, 0, -1, 0.5, 0],
+        isQuit: false,
+        startWeekdayOffset: 1,
+      );
+      // Missed (0) and not-started (-1) days are not days done.
+      expect(row.doneDays, 2);
+    });
+  });
+
+  group('year window anchor', () {
+    test('ending the window today includes the days just checked', () {
+      // Regression: the share screen held its month at the 1st and passed no
+      // anchor, so the year window ended on the 1st and every recently
+      // checked day fell after it — blank grid, disabled share button.
+      final ShareCardData card = ShareCardRules.build(
+        habits: <Habit>[aHabit(startDay: const Day(2026, 12, 7))],
+        logsByHabit: <String, Map<Day, DayLog>>{
+          'h1': logsOf(<Day, DayLog>{
+            const Day(2026, 12, 10): ticked,
+            const Day(2026, 12, 11): ticked,
+          }),
+        },
+        month: const Day(2026, 12, 1),
+        period: ShareCardPeriod.year,
+        today: const Day(2026, 12, 11),
+      );
+      expect(card.windowEnd, const Day(2026, 12, 11));
+      expect(card.hasActivity, isTrue);
+      expect(card.rows.single.doneDays, 2);
+    });
+
+    test('an earlier year ends on its last day', () {
+      final ShareCardData card = ShareCardRules.build(
+        habits: <Habit>[aHabit(startDay: const Day(2025, 6, 1))],
+        logsByHabit: <String, Map<Day, DayLog>>{
+          'h1': logsOf(<Day, DayLog>{
+            const Day(2025, 12, 30): ticked,
+            const Day(2026, 12, 11): ticked,
+          }),
+        },
+        month: const Day(2025, 12, 1),
+        period: ShareCardPeriod.year,
+        today: const Day(2025, 12, 31),
+      );
+      expect(card.windowEnd, const Day(2025, 12, 31));
+      expect(card.rows.single.doneDays, 1);
     });
   });
 }

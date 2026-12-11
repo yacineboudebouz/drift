@@ -96,6 +96,12 @@ class WeekStrip extends StatelessWidget {
 ///
 /// Quit habits are excluded. Their days are satisfied by default, so including
 /// them would show every day as done no matter what the user did.
+///
+/// Unlike the habit score, this is per-date by design: every day in the week
+/// is judged on its own log, whichever day is currently selected. A logged
+/// day is real — each habit is re-based to its earliest log here, so a
+/// back-filled day that precedes the stored start day still draws its ring
+/// even if the caller handed in an entry whose habit was never re-based.
 Map<Day, double?> weekProgress({
   required List<HabitDayEntry> entries,
   required Day weekStart,
@@ -108,7 +114,10 @@ Map<Day, double?> weekProgress({
     int satisfied = 0;
 
     for (final HabitDayEntry entry in entries) {
-      final Habit habit = entry.habit;
+      // Re-base here rather than trusting the entry's habit: the entry may
+      // carry the stored start day, and a day logged before it would then be
+      // skipped as "before the habit existed" and lose its ring.
+      final Habit habit = entry.habit.startingFromEarliest(entry.history);
       if (habit.isQuit || day.isBefore(habit.startDay)) {
         continue;
       }

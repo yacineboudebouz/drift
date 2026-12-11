@@ -9,9 +9,12 @@ import '../../../../shared/design/design.dart';
 import '../../../../shared/services/backup/backup_codec.dart';
 import '../../../../shared/services/backup/providers/backup_providers.dart';
 import '../../../../shared/services/backup/backup_service.dart';
+import '../../../../shared/content/app_locale.dart';
+import '../../../../shared/services/settings/providers/locale_controller.dart';
 import '../../../../shared/widgets/app_confirm_dialog.dart';
+import '../../../../shared/widgets/app_dialog.dart';
 import '../../../../shared/widgets/app_surface.dart';
-import '../../../../shared/widgets/app_text_action.dart';
+import '../../../../shared/widgets/app_circle_action.dart';
 import '../providers/archive_provider.dart';
 import './archive_screen.dart';
 import './categories_screen.dart';
@@ -56,6 +59,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     });
   }
 
+  Future<void> _pickLanguage(BuildContext context) async {
+    final AppLocale? picked = await showAppDialog<AppLocale>(
+      context: context,
+      builder: (BuildContext context) =>
+          LanguagePickerDialog(current: ref.read(localeControllerProvider)),
+    );
+    if (picked == null || !mounted) {
+      return;
+    }
+    await ref.read(localeControllerProvider.notifier).set(picked);
+  }
+
   Future<String?> _backUp() async {
     try {
       final BackupService service = ref.read(backupServiceProvider);
@@ -70,7 +85,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           subject: AppStrings.backupSubject,
         ),
       );
-      return AppStrings.backupMade(file.path.split(PlatformSeparator.value).last);
+      return AppStrings.backupMade(
+        file.path.split(PlatformSeparator.value).last,
+      );
     } on Object catch (error) {
       return AppStrings.backupFailed(error.toString());
     }
@@ -111,8 +128,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final AppPalette palette = context.palette;
     final TextTheme text = Theme.of(context).textTheme;
     final ThemeMode themeMode =
-        ref.watch(themeControllerProvider).value ??
-        ThemeController.defaultMode;
+        ref.watch(themeControllerProvider).value ?? ThemeController.defaultMode;
     final int archivedCount =
         ref.watch(archivedHabitsProvider).value?.length ?? 0;
 
@@ -137,49 +153,82 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   AppSpacing.huge,
                 ),
                 children: <Widget>[
-                  SettingsRow(
-                    label: AppStrings.appearance,
-                    value: appearance,
-                    onTap: () =>
-                        ref.read(themeControllerProvider.notifier).cycle(),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  SettingsRow(
-                    label: AppStrings.layout,
-                    value: switch (ref.watch(todayHolderProvider).layout) {
-                      HomeLayout.list => AppStrings.layoutList,
-                      HomeLayout.grid => AppStrings.layoutGrid,
-                      HomeLayout.agenda => AppStrings.layoutAgenda,
-                    },
-                    onTap: () =>
-                        ref.read(todayHolderProvider.notifier).cycleLayout(),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  SettingsRow(
-                    label: AppStrings.categories,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const CategoriesScreen(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  SettingsRow(
-                    label: AppStrings.archive,
-                    value: archivedCount == 0 ? null : '$archivedCount',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const ArchiveScreen(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  SettingsRow(
-                    label: AppStrings.shareCard,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const ShareCardScreen(),
-                      ),
+                  // One card, five rows, hairlines between — the settings
+                  // are one list, not five competing panels.
+                  AppSurface(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: <Widget>[
+                        SettingsRow(
+                          label: AppStrings.appearance,
+                          icon: AppIcons.appearance,
+                          iconHue: 258,
+                          value: appearance,
+                          onTap: () => ref
+                              .read(themeControllerProvider.notifier)
+                              .cycle(),
+                        ),
+                        Divider(height: 1, thickness: 1, color: palette.border),
+                        SettingsRow(
+                          label: AppStrings.language,
+                          icon: AppIcons.language,
+                          iconHue: 176,
+                          value: ref
+                              .watch(localeControllerProvider)
+                              .displayName,
+                          onTap: () => _pickLanguage(context),
+                        ),
+                        Divider(height: 1, thickness: 1, color: palette.border),
+                        SettingsRow(
+                          label: AppStrings.layout,
+                          icon: AppIcons.layout,
+                          iconHue: 142,
+                          value: switch (ref
+                              .watch(todayHolderProvider)
+                              .layout) {
+                            HomeLayout.list => AppStrings.layoutList,
+                            HomeLayout.grid => AppStrings.layoutGrid,
+                            HomeLayout.agenda => AppStrings.layoutAgenda,
+                          },
+                          onTap: () => ref
+                              .read(todayHolderProvider.notifier)
+                              .cycleLayout(),
+                        ),
+                        Divider(height: 1, thickness: 1, color: palette.border),
+                        SettingsRow(
+                          label: AppStrings.categories,
+                          icon: AppIcons.categories,
+                          iconHue: 38,
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const CategoriesScreen(),
+                            ),
+                          ),
+                        ),
+                        Divider(height: 1, thickness: 1, color: palette.border),
+                        SettingsRow(
+                          label: AppStrings.archive,
+                          icon: AppIcons.archive,
+                          iconHue: 12,
+                          value: archivedCount == 0 ? null : '$archivedCount',
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const ArchiveScreen(),
+                            ),
+                          ),
+                        ),
+                        Divider(height: 1, thickness: 1, color: palette.border),
+                        SettingsRow(
+                          label: AppStrings.shareCard,
+                          icon: AppIcons.share,
+                          iconHue: 200,
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const ShareCardScreen(),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xl),
@@ -194,23 +243,34 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Text(
-                          AppStrings.backupBody,
-                          style: text.bodySmall?.copyWith(
-                            color: palette.onSurfaceMuted,
-                          ),
-                        ),
+                        Text(AppStrings.backupBody, style: text.bodyMedium),
                         const SizedBox(height: AppSpacing.md),
                         Row(
                           children: <Widget>[
-                            AppTextAction(
-                              label: AppStrings.backupNow,
-                              onPressed: _isBusy ? null : () => _run(_backUp),
+                            Expanded(
+                              child: BackupActionButton(
+                                icon: AppIcons.backup,
+                                label: AppStrings.backupNow,
+                                background: _isBusy
+                                    ? palette.surfaceSunken
+                                    : palette.accent,
+                                foreground: _isBusy
+                                    ? palette.onSurfaceDisabled
+                                    : palette.onAccent,
+                                onTap: _isBusy ? null : () => _run(_backUp),
+                              ),
                             ),
                             const SizedBox(width: AppSpacing.sm),
-                            AppTextAction(
-                              label: AppStrings.restore,
-                              onPressed: _isBusy ? null : () => _run(_restore),
+                            Expanded(
+                              child: BackupActionButton(
+                                icon: AppIcons.restore,
+                                label: AppStrings.restore,
+                                background: palette.surfaceSunken,
+                                foreground: _isBusy
+                                    ? palette.onSurfaceDisabled
+                                    : palette.onSurface,
+                                onTap: _isBusy ? null : () => _run(_restore),
+                              ),
                             ),
                           ],
                         ),
@@ -247,45 +307,49 @@ class SettingsHeader extends StatelessWidget {
     final TextTheme text = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.sm,
+        AppSpacing.lg,
         AppSpacing.sm,
         AppSpacing.lg,
         0,
       ),
       child: Row(
         children: <Widget>[
-          Semantics(
-            button: true,
-            label: 'Back',
-            excludeSemantics: true,
-            child: GestureDetector(
-              onTap: onClose,
-              behavior: HitTestBehavior.opaque,
-              child: SizedBox(
-                width: AppSizes.tapTarget,
-                height: AppSizes.tapTarget,
-                child: Icon(AppIcons.back, color: palette.onSurface),
-              ),
-            ),
+          AppCircleAction(
+            icon: AppIcons.back,
+            label: AppStrings.back,
+            onPressed: onClose,
           ),
           const SizedBox(width: AppSpacing.sm),
-          Text(AppStrings.settings, style: text.titleLarge),
+          Text(
+            AppStrings.settings,
+            style: text.titleLarge?.copyWith(
+              color: palette.onSurface,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-/// One navigable setting.
+/// One navigable setting, inside the settings card.
+///
+/// The glyph sits in a pastel disc — the ramp's palest step of [iconHue] —
+/// so the five rows file themselves by colour before a label is read.
 class SettingsRow extends StatelessWidget {
   const SettingsRow({
     super.key,
     required this.label,
+    required this.icon,
+    required this.iconHue,
     this.value,
     required this.onTap,
   });
 
   final String label;
+  final IconData icon;
+  final double iconHue;
 
   /// The current state, when there is one worth showing.
   final String? value;
@@ -296,23 +360,175 @@ class SettingsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     final TextTheme text = Theme.of(context).textTheme;
+    final HabitColorRamp ramp = context.habitRampFor(iconHue);
 
-    return AppSurface(
-      onTap: onTap,
-      child: Row(
-        children: <Widget>[
-          Expanded(child: Text(label, style: text.bodyLarge)),
-          if (value != null)
-            Text(
-              value!,
-              style: text.bodySmall?.copyWith(color: palette.onSurfaceMuted),
-            ),
-          const SizedBox(width: AppSpacing.sm),
-          Icon(
-            AppIcons.chevron,
-            size: AppSizes.iconMd,
-            color: palette.onSurfaceMuted,
+    return Semantics(
+      button: true,
+      label: value == null ? label : '$label, $value',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          height: 60,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: Row(
+            children: <Widget>[
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: ramp.weakest,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 19, color: ramp.accent),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  label,
+                  style: text.bodyLarge?.copyWith(
+                    color: palette.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (value != null) ...<Widget>[
+                Text(
+                  value!,
+                  style: text.bodyMedium?.copyWith(
+                    color: palette.onSurfaceMuted,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.xs),
+              ],
+              Icon(
+                AppIcons.chevron,
+                size: AppSizes.iconMd,
+                color: palette.onSurfaceMuted,
+              ),
+            ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One of the backup card's two pill actions.
+class BackupActionButton extends StatelessWidget {
+  const BackupActionButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.background,
+    required this.foreground,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color background;
+  final Color foreground;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
+
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          height: 52,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: AppRadii.pillAll,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(icon, size: 18, color: foreground),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                label,
+                style: text.bodyLarge?.copyWith(
+                  color: foreground,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Which language the app speaks, each named in itself.
+class LanguagePickerDialog extends StatelessWidget {
+  const LanguagePickerDialog({super.key, required this.current});
+
+  final AppLocale current;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme text = Theme.of(context).textTheme;
+
+    return AppDialog(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            AppStrings.language,
+            style: text.titleLarge?.copyWith(color: palette.onSurface),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          for (final AppLocale locale in AppLocale.values)
+            Semantics(
+              button: true,
+              selected: locale == current,
+              label: locale.displayName,
+              excludeSemantics: true,
+              child: GestureDetector(
+                onTap: () => Navigator.of(context).pop(locale),
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          locale.displayName,
+                          style: text.bodyLarge?.copyWith(
+                            color: palette.onSurface,
+                            fontWeight: locale == current
+                                ? FontWeight.w700
+                                : FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                      if (locale == current)
+                        Icon(
+                          AppIcons.check,
+                          size: AppSizes.iconMd,
+                          color: palette.accent,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

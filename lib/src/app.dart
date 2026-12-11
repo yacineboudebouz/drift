@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import './shared/content/app_locale.dart';
+import './shared/services/settings/providers/locale_controller.dart';
 import './features/habits/ui/state/reminder_sync.dart';
 import './features/habits/ui/state/theme_controller.dart';
 import './features/habits/ui/state/widget_sync.dart';
@@ -26,8 +29,8 @@ class DriftApp extends ConsumerWidget {
     // Falls back to the default while the preference loads, so the first frame is
     // already themed instead of flashing and then correcting itself.
     final ThemeMode themeMode =
-        ref.watch(themeControllerProvider).value ??
-        ThemeController.defaultMode;
+        ref.watch(themeControllerProvider).value ?? ThemeController.defaultMode;
+    final AppLocale appLocale = ref.watch(localeControllerProvider);
 
     return MaterialApp(
       title: AppStrings.appName,
@@ -35,10 +38,30 @@ class DriftApp extends ConsumerWidget {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
+      locale: appLocale.flutterLocale,
+      supportedLocales: const <Locale>[
+        Locale('en'),
+        Locale('ar'),
+        Locale('es'),
+      ],
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      builder: (BuildContext context, Widget? child) {
+        // The string tables answer in whichever language is resolved here;
+        // Arabic also mirrors the whole layout right-to-left.
+        AppLocaleScope.current = AppLocale.of(Localizations.localeOf(context));
+        return Directionality(
+          textDirection: AppLocaleScope.current.isRtl
+              ? TextDirection.rtl
+              : TextDirection.ltr,
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       scrollBehavior: const AppScrollBehavior(),
-      home: const ReminderSync(
-        child: WidgetSync(child: TodayScreen()),
-      ),
+      home: const ReminderSync(child: WidgetSync(child: TodayScreen())),
     );
   }
 }

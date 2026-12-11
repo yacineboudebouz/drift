@@ -55,11 +55,11 @@ class TodayScreen extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: AppSpacing.sm),
         child: FloatingActionButton(
           onPressed: () => _newHabit(context, ref),
-          backgroundColor: palette.onSurface,
-          foregroundColor: palette.background,
+          backgroundColor: palette.accent,
+          foregroundColor: palette.onAccent,
           elevation: 0,
           highlightElevation: 0,
-          shape: const RoundedRectangleBorder(borderRadius: AppRadii.lgAll),
+          shape: const CircleBorder(),
           child: const Icon(AppIcons.add),
         ),
       ),
@@ -112,9 +112,7 @@ class TodayScreen extends ConsumerWidget {
                   ),
                   AsyncData<HabitHistory>() when agenda != null =>
                     agenda.isEmpty
-                        ? TodayEmptyHabits(
-                            onAdd: () => _newHabit(context, ref),
-                          )
+                        ? TodayEmptyHabits(onAdd: () => _newHabit(context, ref))
                         : visible.isEmpty
                         ? const TodayAllDone()
                         : HabitList(
@@ -142,7 +140,11 @@ class TodayScreen extends ConsumerWidget {
   /// For a checklist there is no single done state — it is complete only when
   /// every item is ticked — so the action opens the habit instead of pretending
   /// a tap means anything.
-  void _primaryAction(BuildContext context, WidgetRef ref, HabitDayEntry entry) {
+  void _primaryAction(
+    BuildContext context,
+    WidgetRef ref,
+    HabitDayEntry entry,
+  ) {
     if (!entry.isQuit && entry.habit.tracking == TrackingType.checklist) {
       _openDetail(context, entry);
       return;
@@ -155,12 +157,7 @@ class TodayScreen extends ConsumerWidget {
   /// No local reordering here: the database is the source of truth, and the list
   /// follows it. Reordering the list in place as well would be a second truth that
   /// disagrees for one frame.
-  void _reorder(
-    WidgetRef ref,
-    List<HabitDayEntry> entries,
-    int from,
-    int to,
-  ) {
+  void _reorder(WidgetRef ref, List<HabitDayEntry> entries, int from, int to) {
     final List<String> ids = entries
         .map((HabitDayEntry entry) => entry.habit.id)
         .toList();
@@ -177,11 +174,9 @@ class TodayScreen extends ConsumerWidget {
   /// editor's initState is forbidden — that runs inside the build phase.
   void _newHabit(BuildContext context, WidgetRef ref) {
     ref.read(habitEditorHolderProvider.notifier).reset();
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const HabitEditorScreen(),
-      ),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const HabitEditorScreen()));
   }
 
   void _openDetail(BuildContext context, HabitDayEntry entry) {
@@ -220,14 +215,51 @@ class TodayScreen extends ConsumerWidget {
   }
 }
 
-/// Date and score. The two things that are true regardless of what is below.
-/// The date, and the way into settings.
+/// The wordmark, over the date.
+///
+/// A small amber disc and the app name: the brand gets one quiet line at the
+/// top of the home screen, and the date headline below it stays the loudest
+/// text on the page.
+class TodayWordmark extends StatelessWidget {
+  const TodayWordmark({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme text = Theme.of(context).textTheme;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Container(
+          width: 22,
+          height: 22,
+          decoration: BoxDecoration(
+            color: palette.warning,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(AppIcons.check, size: 13, color: palette.onWarning),
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Text(
+          AppStrings.appName,
+          style: text.bodyMedium?.copyWith(
+            color: palette.onSurface,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Wordmark and actions on the first line, the date headline under them.
 ///
 /// Settings used to be a sliders icon at the end of the *filter* row, wedged between the All/Due
-/// control and the edge of the screen — a destructive-looking control in a row of filters. It is
-/// a top-right gear now, which is where every app puts it and where the reference puts it.
+/// control and the edge of the screen — a destructive-looking control in a row of filters. It
+/// lives top-right now, with share, where every app puts them and where the reference puts them.
 ///
-/// The score moved down beside the filter, so the first line belongs to the date alone.
+/// The score moved down beside the filter, so the headline belongs to the date alone.
 class TodayHeader extends StatelessWidget {
   const TodayHeader({
     super.key,
@@ -244,28 +276,37 @@ class TodayHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
 
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Expanded(
-          child: Text(
-            title,
-            style: text.titleLarge,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
+        Row(
+          children: <Widget>[
+            const TodayWordmark(),
+            const Spacer(),
+            if (onShare != null) ...<Widget>[
+              AppCircleAction(
+                icon: AppIcons.share,
+                label: AppStrings.shareCard,
+                onPressed: onShare,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+            ],
+            AppCircleAction(
+              icon: AppIcons.settings,
+              label: AppStrings.settings,
+              onPressed: onSettings,
+            ),
+          ],
         ),
-        if (onShare != null) ...<Widget>[
-          AppCircleAction(
-            icon: AppIcons.share,
-            label: AppStrings.shareCard,
-            onPressed: onShare,
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          title,
+          style: text.titleLarge?.copyWith(
+            fontSize: AppTypeScale.titleXl,
+            fontWeight: FontWeight.w800,
           ),
-          const SizedBox(width: AppSpacing.sm),
-        ],
-        AppCircleAction(
-          icon: AppIcons.settings,
-          label: AppStrings.settings,
-          onPressed: onSettings,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
         ),
       ],
     );
@@ -310,29 +351,16 @@ class TodayFilterRow extends StatelessWidget {
           onTap: () => onFilter(HabitFilter.due),
         ),
         const Spacer(),
-        // The score, under its own label — the arrangement that lets filter and score share a
-        // line without a divider.
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(
-              AppStrings.habitScore,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: context.palette.onSurfaceMuted,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xxs),
-            ScorePill(
-              score: score,
-              onTap: () => showAppInfoDialog(
-                context: context,
-                title: AppStrings.scoreTitle,
-                paragraphs: AppStrings.scoreParagraphs,
-                footnote: AppStrings.scoreFootnote,
-              ),
-            ),
-          ],
+        // The score shares the filter line without a divider, and carries its
+        // own name inside the pill — no separate label above it.
+        ScorePill(
+          score: score,
+          onTap: () => showAppInfoDialog(
+            context: context,
+            title: AppStrings.scoreTitle,
+            paragraphs: AppStrings.scoreParagraphs,
+            footnote: AppStrings.scoreFootnote,
+          ),
         ),
       ],
     );
@@ -363,9 +391,8 @@ class ScorePill extends StatelessWidget {
             vertical: AppSpacing.xs,
           ),
           decoration: BoxDecoration(
-            color: palette.surfaceSunken,
+            color: palette.warning.withValues(alpha: 0.28),
             borderRadius: AppRadii.mdAll,
-            border: Border.all(color: palette.border, width: AppSizes.hairline),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -373,12 +400,14 @@ class ScorePill extends StatelessWidget {
               Icon(
                 AppIcons.gauge,
                 size: AppSizes.iconMd,
-                color: palette.onSurfaceMuted,
+                color: palette.onSurface,
               ),
               const SizedBox(width: AppSpacing.xs),
               Text(
-                score == null ? AppStrings.noValue : AppDates.percent(score!),
-                style: text.titleLarge?.copyWith(fontSize: 18),
+                score == null
+                    ? AppStrings.noValue
+                    : '${AppDates.percent(score!)} ${AppStrings.scoreWord}',
+                style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
               ),
             ],
           ),
@@ -548,7 +577,8 @@ class HabitList extends StatelessWidget {
         return ListView.separated(
           padding: const EdgeInsets.only(bottom: AppSpacing.huge),
           itemCount: pending.length,
-          separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.listGap),
+          separatorBuilder: (_, _) =>
+              const SizedBox(height: AppSpacing.listGap),
           itemBuilder: (BuildContext context, int index) => HabitCard(
             key: ValueKey<String>(pending[index].habit.id),
             entry: pending[index],
@@ -564,19 +594,21 @@ class HabitList extends StatelessWidget {
           itemCount: entries.length,
           buildDefaultDragHandles: false,
           onReorderItem: onReorder,
-          proxyDecorator: (Widget child, int index, Animation<double> animation) =>
-              AnimatedBuilder(
-                animation: animation,
-                builder: (BuildContext context, Widget? _) => Transform.scale(
-                  scale: 1.02,
-                  child: Material(
-                    color: const Color(0x00000000),
-                    elevation: 8 * animation.value,
-                    borderRadius: AppRadii.lgAll,
-                    child: child,
+          proxyDecorator:
+              (Widget child, int index, Animation<double> animation) =>
+                  AnimatedBuilder(
+                    animation: animation,
+                    builder: (BuildContext context, Widget? _) =>
+                        Transform.scale(
+                          scale: 1.02,
+                          child: Material(
+                            color: const Color(0x00000000),
+                            elevation: 8 * animation.value,
+                            borderRadius: AppRadii.lgAll,
+                            child: child,
+                          ),
+                        ),
                   ),
-                ),
-              ),
           itemBuilder: (BuildContext context, int index) => Padding(
             key: ValueKey<String>(entries[index].habit.id),
             padding: const EdgeInsets.only(bottom: AppSpacing.listGap),

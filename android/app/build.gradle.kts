@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.drift"
+    namespace = "app.drift.habits"
     // Pinned above Flutter's default (36) because flutter_local_notifications compiles
     // against 37 and refuses to build otherwise. Compiling against a higher SDK is
     // backward compatible, so this costs nothing at runtime. Do not lower it back to
@@ -25,7 +25,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.drift"
+        applicationId = "app.drift.habits"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

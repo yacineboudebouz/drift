@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../shared/content/app_dates.dart';
 import '../../../../shared/content/app_strings.dart';
 import '../../../../shared/design/design.dart';
 import '../../../../shared/widgets/app_surface.dart';
@@ -10,15 +11,15 @@ import './heat_grid.dart';
 
 /// One habit on the home screen.
 ///
-/// Three questions answered without being read: is it mine (the spine), where am I
-/// (the streak), how has it been going (the grid). The action sits in the same
-/// place on every row.
+/// Three questions answered without being read: is it mine (the card's own
+/// tint), where am I (the streak), how has it been going (the grid). The
+/// action sits in the same place on every row.
 ///
-/// The identity is a **spine on the left edge**, not a badge beside the title. A
-/// coloured disc before every name is the most common shape in generated UI — it
-/// decorates the row without telling you anything the colour was not already
-/// saying. A spine files the row, the way a ledger tab does, and it costs no
-/// horizontal space.
+/// The identity is a **full-bleed tint** — the habit colour's palest ramp
+/// step fills the card, so a list of thirty habits files itself by colour
+/// before a single name is read. The icon sits in a white disc on the tint,
+/// which is the one place the habit's deep colour appears at full strength
+/// besides its action.
 class HabitCard extends ConsumerWidget {
   const HabitCard({
     super.key,
@@ -50,115 +51,127 @@ class HabitCard extends ConsumerWidget {
 
     return ClipRRect(
       borderRadius: AppRadii.lgAll,
-      child: Stack(
-        children: <Widget>[
-          // The spine. Full height, square to the edge, clipped by the card.
-          Positioned(
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: 3,
-            child: ColoredBox(color: ramp.accent),
-          ),
-          AppSurface(
-            onTap: onOpen,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: AppSurface(
+        fillColor: ramp.weakest,
+        borderColor: const Color(0x00000000),
+        onTap: onOpen,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: <Widget>[
-                    // The icon is why the habit is recognisable in a list of
-                    // thirty: colour files it, the glyph identifies it.
-                    SizedBox(
-                      width: 26,
-                      child: Icon(
-                        AppHabitIcons.at(entry.habit.iconIndex),
-                        size: AppSizes.iconMd,
-                        color: ramp.accent,
-                      ),
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            entry.habit.title,
-                            // A done row recedes: the title drops to muted, the action
-                            // takes the habit's colour. Before this, done and undone
-                            // looked identical apart from one 18px glyph.
-                            style: entry.isSatisfied
-                                ? text.bodyLarge?.copyWith(
-                                    color: palette.onSurfaceMuted,
-                                  )
-                                : text.bodyLarge,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: AppSpacing.xxs),
-                          Text(
-                            _subtitle(),
-                            style: text.bodySmall?.copyWith(
-                              color: palette.onSurfaceMuted,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    HabitAction(
-                      isComplete: entry.isSatisfied,
-                      isQuit: entry.isQuit,
-                      accent: ramp.accent,
-                      isBusy: isBusy,
-                      onToggle: onToggle,
-                    ),
-                  ],
+                // The icon is why the habit is recognisable in a list of
+                // thirty: colour files it, the glyph identifies it. It
+                // sits in a paper disc on the tint.
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: palette.surface,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    AppHabitIcons.at(entry.habit.iconIndex),
+                    size: 20,
+                    color: ramp.accent,
+                  ),
                 ),
-                if (entry.isSatisfied && !compact) ...<Widget>[
-                  const SizedBox(height: AppSpacing.xs),
-                  Row(
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Icon(
-                        AppIcons.check,
-                        size: 14,
-                        color: ramp.accent,
-                      ),
-                      const SizedBox(width: AppSpacing.xxs),
                       Text(
-                        AppStrings.statusDone,
-                        style: text.bodySmall?.copyWith(color: ramp.accent),
+                        entry.habit.title,
+                        // The title stays full-strength on the tint even
+                        // when done — the filled action and the muted
+                        // subtitle already carry the done state.
+                        style: text.bodyLarge?.copyWith(
+                          color: palette.onSurface,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        _subtitle(),
+                        style: text.bodySmall?.copyWith(
+                          color: palette.onSurfaceMuted,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
-                ],
-                if (!compact) ...<Widget>[
-                  const SizedBox(height: AppSpacing.md),
-                  HabitHeatStrip(entry: entry),
-                ],
-                if (entry.quotaProgress != null) ...<Widget>[
-                  const SizedBox(height: AppSpacing.sm),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                HabitAction(
+                  isComplete: entry.isSatisfied,
+                  isQuit: entry.isQuit,
+                  accent: ramp.accent,
+                  isBusy: isBusy,
+                  onToggle: onToggle,
+                ),
+              ],
+            ),
+            if (!compact) ...<Widget>[
+              const SizedBox(height: AppSpacing.md),
+              HabitHeatStrip(entry: entry),
+              const SizedBox(height: AppSpacing.sm),
+              Row(
+                children: <Widget>[
                   Text(
-                    AppStrings.quotaProgress(
-                      entry.quotaProgress!.completed,
-                      entry.quotaProgress!.target,
-                      entry.quotaProgress!.isMet ? 'done' : 'needed',
-                    ),
+                    AppStrings.lastWeeks(HabitHeatStrip.weeks),
                     style: text.bodySmall?.copyWith(
-                      color: entry.quotaProgress!.isAtRisk
-                          ? palette.danger
-                          : palette.onSurfaceMuted,
+                      color: palette.onSurfaceMuted,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    _captionRight(),
+                    style: text.bodySmall?.copyWith(
+                      color: palette.onSurface,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
-              ],
-            ),
-          ),
-        ],
+              ),
+            ],
+            if (entry.quotaProgress != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                AppStrings.quotaProgress(
+                  entry.quotaProgress!.completed,
+                  entry.quotaProgress!.target,
+                  entry.quotaProgress!.isMet ? 'done' : 'needed',
+                ),
+                style: text.bodySmall?.copyWith(
+                  color: entry.quotaProgress!.isAtRisk
+                      ? palette.danger
+                      : palette.onSurfaceMuted,
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
+  }
+
+  /// The caption at the grid's right edge: today's verdict when today is the
+  /// day being viewed and it is done, otherwise the habit's overall score —
+  /// the same general number the home pill shows, so the two never disagree.
+  String _captionRight() {
+    if (entry.day.isSameDayAs(entry.historyEnd) && entry.isSatisfied) {
+      return AppStrings.todayDone;
+    }
+    final HabitScore? score = entry.score;
+    if (score != null) {
+      return AppDates.percent(score.value);
+    }
+    return AppStrings.streakDays(entry.streak.current);
   }
 
   /// The one line under the title: whatever this habit's progress actually is.
@@ -239,16 +252,13 @@ class HabitAction extends StatelessWidget {
             child: AnimatedContainer(
               duration: AppMotion.effective(context, AppDurations.fast),
               curve: AppCurves.enter,
-              width: 36,
-              height: 36,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 color: fill,
                 shape: isQuit ? BoxShape.rectangle : BoxShape.circle,
                 borderRadius: isQuit ? AppRadii.pillAll : null,
-                border: Border.all(
-                  color: stroke,
-                  width: AppSizes.borderStrong,
-                ),
+                border: Border.all(color: stroke, width: AppSizes.borderStrong),
               ),
               child: isBusy
                   ? Center(
@@ -274,66 +284,53 @@ class HabitAction extends StatelessWidget {
   }
 }
 
-
-/// The habit's whole year, scrollable.
+/// The habit's last [weeks] weeks, fitted to the card — no scrolling.
 ///
-/// Two things had to be true for this to work, and neither was:
-///
-/// * the grid is anchored on **1 January**, not on the last week, so it spans the year;
-/// * days before the habit existed are drawn as **empty squares**, not skipped. Skipping them
-///   left most of the year as literal nothing, which is what made the strip look broken.
-///
-/// `reverse: true` puts the viewport at the end on the first frame, so the card opens on today
-/// with no scroll jump.
+/// A trailing window ending today, sized to the card's own width so the
+/// grid is a fixed part of the card's shape rather than a viewport into a
+/// longer one. Days before the habit existed are drawn as empty squares,
+/// not skipped: skipping them left most of the strip as literal nothing.
+/// The full year lives on the detail and statistics screens; the card
+/// answers "how has it been going lately" at a glance.
 class HabitHeatStrip extends StatelessWidget {
   const HabitHeatStrip({super.key, required this.entry});
 
   final HabitDayEntry entry;
 
-  static const double _cell = 11;
-  static const double _gap = 3;
+  /// How many weeks the card shows. Named once, here, because the caption
+  /// under the grid repeats the number to the user.
+  static const int weeks = 18;
 
-  /// Seven rows of cells.
-  static const double _rowHeight = _cell * 7 + _gap * 6;
+  static const double _gap = 3;
 
   @override
   Widget build(BuildContext context) {
-    final Color accent = context.habitRampFor(entry.habit.hue).accent;
-
-    // A trailing window ending today — the GitHub profile shape. Never a future cell: a quit
-    // habit's every day is clean by default, so a calendar year painted the rest of December as
-    // a success before it happened.
-    final Day end = entry.historyEnd;
-    final Day windowStart = end.addDays(-(ShareCardRules.yearWindowDays - 1));
-    final int weeks = ((end.daysSince(windowStart.startOfWeek(kDefaultWeekStartDay)) ~/ 7) + 1);
+    final AppPalette palette = context.palette;
 
     final HeatGrid? grid = HeatGrid.build(
       habit: entry.habit,
       history: entry.history,
-      end: end,
+      end: entry.historyEnd,
       weeks: weeks,
     );
     if (grid == null) {
       return const SizedBox.shrink();
     }
 
-    return SizedBox(
-      height: _rowHeight,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        // Zero offset is the *end* of the content, so the card opens on today.
-        reverse: true,
-        child: HeatGridWidget(
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double cell = (constraints.maxWidth - _gap * (weeks - 1)) / weeks;
+        return HeatGridWidget(
           grid: grid,
           hue: entry.habit.hue,
-          cellSize: _cell,
+          cellSize: cell,
           gap: _gap,
-          // The reference's trick: an empty day is a faint version of the habit's own colour.
-          emptyColor: accent.withValues(alpha: 0.22),
-          // A year is mostly "before the habit existed"; those have to be visible.
+          // Paper cells on the tinted card: empty days read as blank paper
+          // squares, done days carry the habit's colour over them.
+          emptyColor: palette.surface.withValues(alpha: 0.55),
           drawBeforeStart: true,
-        ),
-      ),
+        );
+      },
     );
   }
 }

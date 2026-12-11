@@ -59,7 +59,7 @@ void main() {
       expect(entry.countsTowardsDay, isTrue);
     });
 
-    test('streaks and scores are evaluated as of the viewed day', () {
+    test('streaks are evaluated as of the viewed day', () {
       final DayAgenda agenda = builder.build(
         habits: <Habit>[aHabit(startDay: started)],
         logsByHabit: fullHistory(),
@@ -71,8 +71,36 @@ void main() {
       // Two days existed by the 9th: the 8th and the 9th.
       expect(entry.streak.current, 2);
       expect(entry.streak.best, 2);
-      expect(entry.score?.consideredDays, 2);
-      expect(entry.score?.value, 100);
+    });
+
+    test('the score is general: anchored at historyEnd, not the viewed day', () {
+      // The reported bug: the score showed `—` on every previous date. It is
+      // a property of the habit as of the latest data, so browsing backwards
+      // must show the same number as today does.
+      final DayAgenda viewingPast = builder.build(
+        habits: <Habit>[aHabit(startDay: started)],
+        logsByHabit: fullHistory(),
+        day: const Day(2026, 12, 9),
+        historyEnd: today,
+      );
+      expect(viewingPast.entries.single.score?.consideredDays, 3);
+      expect(viewingPast.entries.single.score?.value, 100);
+      expect(viewingPast.overallScore, 100);
+    });
+
+    test('the score survives viewing a day before the habit started', () {
+      // Dec 7 is before the Dec 8 start day: there is no window ending on
+      // the 7th, which used to blank the score. Anchored at historyEnd it
+      // is the habit's ordinary overall score.
+      final DayAgenda agenda = builder.build(
+        habits: <Habit>[aHabit(startDay: started)],
+        logsByHabit: fullHistory(),
+        day: const Day(2026, 12, 7),
+        historyEnd: today,
+      );
+      expect(agenda.entries.single.score, isNotNull);
+      expect(agenda.entries.single.score?.value, 100);
+      expect(agenda.overallScore, 100);
     });
 
     test('the same habit evaluated today sees the third day', () {
@@ -95,6 +123,56 @@ void main() {
         day: const Day(2026, 12, 9),
       );
       expect(agenda.entries.single.historyEnd, const Day(2026, 12, 9));
+    });
+  });
+
+  group('checking a day before the habit started', () {
+    // The detail screen's day picker can land before the stored start day.
+    // The entry for such a day must be checkable, and checking it must make
+    // the habit alive from that day — not write a log every rule ignores.
+    test('a pre-start day starts out unchecked, with the score intact', () {
+      final DayAgenda agenda = builder.build(
+        habits: <Habit>[aHabit(startDay: today)],
+        logsByHabit: const <String, Map<Day, DayLog>>{},
+        day: const Day(2026, 12, 8),
+        historyEnd: today,
+      );
+      final HabitDayEntry entry = agenda.entries.single;
+
+      expect(entry.log, isNull);
+      expect(entry.isSatisfied, isFalse);
+      // The score is anchored at historyEnd, so it never blanks here.
+      expect(entry.score, isNotNull);
+    });
+
+    test('checking it re-bases the habit and the day reads done', () {
+      const Day picked = Day(2026, 12, 8);
+      final HabitDayEntry before = builder
+          .build(
+            habits: <Habit>[aHabit(startDay: today)],
+            logsByHabit: const <String, Map<Day, DayLog>>{},
+            day: picked,
+            historyEnd: today,
+          )
+          .entries
+          .single;
+
+      // Exactly what the completion controller writes for a tap.
+      final DayLog next = ToggleCompletion.toggleTick(before.log);
+      final DayAgenda agenda = builder.build(
+        habits: <Habit>[aHabit(startDay: today)],
+        logsByHabit: <String, Map<Day, DayLog>>{
+          'h1': logsOf(<Day, DayLog>{picked: next}),
+        },
+        day: picked,
+        historyEnd: today,
+      );
+      final HabitDayEntry entry = agenda.entries.single;
+
+      expect(entry.isSatisfied, isTrue);
+      expect(entry.habit.startDay, picked);
+      expect(entry.score?.satisfiedDays, 1);
+      expect(entry.score?.consideredDays, 3);
     });
   });
 }

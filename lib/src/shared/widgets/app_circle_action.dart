@@ -53,7 +53,7 @@ class _AppCircleActionState extends State<AppCircleAction> {
         : palette.surfaceElevated;
     final Color content = widget.isHighlighted
         ? palette.background
-        : palette.onSurfaceMuted;
+        : palette.onSurface;
 
     return Semantics(
       button: true,

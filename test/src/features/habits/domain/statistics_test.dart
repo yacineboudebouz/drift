@@ -124,10 +124,7 @@ void main() {
   group('quit habits', () {
     test('slips are counted and days are otherwise complete', () {
       final HabitStatistics stats = build(
-        habit: aHabit(
-          type: HabitType.quit,
-          startDay: const Day(2026, 12, 1),
-        ),
+        habit: aHabit(type: HabitType.quit, startDay: const Day(2026, 12, 1)),
         history: logsOf(<Day, DayLog>{
           const Day(2026, 12, 3): slipped,
           const Day(2026, 12, 6): slipped,
@@ -202,6 +199,77 @@ void main() {
       );
       expect(stats.currentStreak, streak.current);
       expect(stats.bestStreak, streak.best);
+    });
+  });
+
+  group('period range', () {
+    test('best streak and completions are scoped to the range', () {
+      // Done Dec 1-5 and Dec 9-10. All-time best is 5; from Dec 8 the best
+      // run inside the range is the 9th-10th.
+      final Habit habit = aHabit(startDay: const Day(2026, 12, 1));
+      final Map<Day, DayLog> history = logsOf(<Day, DayLog>{
+        for (int day = 1; day <= 5; day++) Day(2026, 12, day): ticked,
+        const Day(2026, 12, 9): ticked,
+        today: ticked,
+      });
+
+      final HabitStatistics scoped = StatisticsRules.build(
+        habit: habit,
+        history: history,
+        today: today,
+        from: const Day(2026, 12, 8),
+      );
+      expect(scoped.completedDays, 2);
+      expect(scoped.bestStreak, 2);
+
+      final HabitStatistics all = StatisticsRules.build(
+        habit: habit,
+        history: history,
+        today: today,
+      );
+      expect(all.completedDays, 7);
+      expect(all.bestStreak, 5);
+    });
+  });
+
+  group('streakRanges', () {
+    test('splits runs at misses and flags the live one', () {
+      final List<StreakRange> ranges = StatisticsRules.streakRanges(
+        habit: aHabit(startDay: const Day(2026, 12, 1)),
+        history: logsOf(<Day, DayLog>{
+          const Day(2026, 12, 1): ticked,
+          const Day(2026, 12, 2): ticked,
+          const Day(2026, 12, 4): ticked,
+          const Day(2026, 12, 5): ticked,
+          const Day(2026, 12, 6): ticked,
+          const Day(2026, 12, 9): ticked,
+          today: ticked,
+        }),
+        today: today,
+      );
+
+      expect(ranges, hasLength(3));
+      expect(ranges.first.isCurrent, isTrue);
+      expect(ranges.first.days, 2);
+      expect(ranges.first.start, const Day(2026, 12, 9));
+      expect(ranges[1].days, 3);
+      expect(ranges[1].isCurrent, isFalse);
+      expect(ranges.last.days, 2);
+    });
+
+    test('an unfinished today keeps the run current (grace day)', () {
+      final List<StreakRange> ranges = StatisticsRules.streakRanges(
+        habit: aHabit(startDay: const Day(2026, 12, 1)),
+        history: logsOf(<Day, DayLog>{
+          const Day(2026, 12, 8): ticked,
+          const Day(2026, 12, 9): ticked,
+        }),
+        today: today,
+      );
+
+      expect(ranges, hasLength(1));
+      expect(ranges.single.days, 2);
+      expect(ranges.single.isCurrent, isTrue);
     });
   });
 }

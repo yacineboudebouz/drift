@@ -4,36 +4,51 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/content/app_dates.dart';
 import '../../../../shared/content/app_strings.dart';
 import '../../../../shared/design/design.dart';
+import '../../../../shared/widgets/app_circle_action.dart';
 import '../../../../shared/widgets/app_numeral.dart';
 import '../../../../shared/widgets/app_surface.dart';
 import '../../domain/domain.dart';
-import '../providers/statistics_provider.dart';
+import '../providers/habit_detail_provider.dart';
+import '../widgets/habit_chip.dart';
 
-/// What a habit's own history says about it.
+/// What a habit's own history says about it, over a chosen span.
 ///
-/// Numbers only, and only numbers that come from data that exists. No projections, no
-/// "on track to", no invented targets — the reference app fills this screen with
-/// figures nobody can verify, and that is the one thing worth not copying.
-class StatisticsScreen extends ConsumerWidget {
+/// Score and current streak are the habit's live numbers and ignore the
+/// span; completions, best streak and weekday rates are scoped by it. The
+/// calendar always shows the current month — it is a picture of *this*
+/// month, whatever span the figures describe.
+enum StatsPeriod { week, month, all }
+
+class StatisticsScreen extends ConsumerStatefulWidget {
   const StatisticsScreen({
     super.key,
     required this.habitId,
     required this.habitTitle,
     required this.hue,
+    required this.iconIndex,
   });
 
   final String habitId;
   final String habitTitle;
   final double hue;
+  final int iconIndex;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StatisticsScreen> createState() => _StatisticsScreenState();
+}
+
+class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
+  StatsPeriod _period = StatsPeriod.month;
+
+  @override
+  Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    // Derived synchronously from the entry the detail screen already holds, so
-    // there is no async state here — only "computed" or "not enough history".
-    final HabitStatistics? statistics = ref.watch(
-      habitStatisticsProvider(habitId),
-    );
+    // Derived synchronously from the entry the detail screen already holds,
+    // so there is no async state here — only "computed" or "not enough
+    // history".
+    final HabitDayEntry? entry = ref
+        .watch(habitDetailProvider(widget.habitId))
+        .value;
 
     return Scaffold(
       backgroundColor: palette.background,
@@ -41,13 +56,20 @@ class StatisticsScreen extends ConsumerWidget {
         child: Column(
           children: <Widget>[
             StatisticsHeader(
-              title: habitTitle,
               onClose: () => Navigator.of(context).pop(),
+              habitTitle: widget.habitTitle,
+              hue: widget.hue,
+              iconIndex: widget.iconIndex,
             ),
             Expanded(
-              child: statistics == null || statistics.isEmpty
+              child: entry == null
                   ? const StatisticsEmpty()
-                  : StatisticsBody(statistics: statistics, hue: hue),
+                  : StatisticsBody(
+                      entry: entry,
+                      period: _period,
+                      onPeriod: (StatsPeriod period) =>
+                          setState(() => _period = period),
+                    ),
             ),
           ],
         ),
@@ -57,10 +79,18 @@ class StatisticsScreen extends ConsumerWidget {
 }
 
 class StatisticsHeader extends StatelessWidget {
-  const StatisticsHeader({super.key, required this.title, required this.onClose});
+  const StatisticsHeader({
+    super.key,
+    required this.onClose,
+    required this.habitTitle,
+    required this.hue,
+    required this.iconIndex,
+  });
 
-  final String title;
   final VoidCallback onClose;
+  final String habitTitle;
+  final double hue;
+  final int iconIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -69,47 +99,28 @@ class StatisticsHeader extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.sm,
+        AppSpacing.lg,
         AppSpacing.sm,
         AppSpacing.lg,
         0,
       ),
       child: Row(
         children: <Widget>[
-          Semantics(
-            button: true,
-            label: 'Back',
-            excludeSemantics: true,
-            child: GestureDetector(
-              onTap: onClose,
-              behavior: HitTestBehavior.opaque,
-              child: SizedBox(
-                width: AppSizes.tapTarget,
-                height: AppSizes.tapTarget,
-                child: Icon(AppIcons.back, color: palette.onSurface),
-              ),
-            ),
+          AppCircleAction(
+            icon: AppIcons.back,
+            label: AppStrings.back,
+            onPressed: onClose,
           ),
           const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  AppStrings.statistics,
-                  style: text.labelSmall?.copyWith(
-                    color: palette.onSurfaceMuted,
-                  ),
-                ),
-                Text(
-                  title,
-                  style: text.titleLarge,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+          Text(
+            AppStrings.statistics,
+            style: text.titleLarge?.copyWith(
+              color: palette.onSurface,
+              fontWeight: FontWeight.w800,
             ),
           ),
+          const Spacer(),
+          HabitChip(title: habitTitle, hue: hue, iconIndex: iconIndex),
         ],
       ),
     );
@@ -117,209 +128,566 @@ class StatisticsHeader extends StatelessWidget {
 }
 
 class StatisticsBody extends StatelessWidget {
-  const StatisticsBody({super.key, required this.statistics, required this.hue});
+  const StatisticsBody({
+    super.key,
+    required this.entry,
+    required this.period,
+    required this.onPeriod,
+  });
 
-  final HabitStatistics statistics;
-  final double hue;
+  final HabitDayEntry entry;
+  final StatsPeriod period;
+  final ValueChanged<StatsPeriod> onPeriod;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     final TextTheme text = Theme.of(context).textTheme;
-    final Color accent = context.habitRampFor(hue).accent;
-    final double? rate = statistics.completionRate;
+    final Habit habit = entry.habit;
+    final HabitColorRamp ramp = context.habitRampFor(habit.hue);
+    final Day today = entry.day;
+    final Day from = switch (period) {
+      StatsPeriod.week => today.addDays(-6),
+      StatsPeriod.month => Day(today.year, today.month, 1),
+      StatsPeriod.all => habit.startDay,
+    };
+    final HabitStatistics stats = StatisticsRules.build(
+      habit: habit,
+      history: entry.history,
+      today: today,
+      from: from,
+    );
+    final List<StreakRange> ranges = StatisticsRules.streakRanges(
+      habit: habit,
+      history: entry.history,
+      today: today,
+    );
 
-    return CustomScrollView(
-      slivers: <Widget>[
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
-            0,
-          ),
-          sliver: SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-        AppNumeral(
-          value: rate == null ? AppStrings.noValue : AppDates.percent((rate * 100).round()),
-          unit: AppStrings.statCompletion.toLowerCase(),
-          scale: AppNumeralScale.xl,
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          AppStrings.statOfDays(
-            statistics.completedDays,
-            statistics.requiredDays,
-          ),
-          style: text.bodySmall?.copyWith(color: palette.onSurfaceMuted),
-        ),
-        const SizedBox(height: AppSpacing.xl),
-        AppSurface(
-          child: Column(
+    // The bars are descriptive, so they use every counted day since the
+    // habit began — a young habit still gets a shape. The "best day" claim
+    // in the caption stays gated by the domain's minimum-samples rule, so
+    // one lucky Tuesday is never called your best.
+    final List<double?> displayRates = List<double?>.filled(7, null);
+    {
+      final List<int> required = List<int>.filled(8, 0);
+      final List<int> completed = List<int>.filled(8, 0);
+      Day cursor = habit.startDay;
+      while (!cursor.isAfter(today)) {
+        if (ScheduleRules.countsForHistory(habit, cursor)) {
+          required[cursor.weekday]++;
+          if (habit.isSatisfiedBy(entry.history[cursor])) {
+            completed[cursor.weekday]++;
+          }
+        }
+        cursor = cursor.next;
+      }
+      for (int weekday = 1; weekday <= 7; weekday++) {
+        displayRates[weekday - 1] = required[weekday] == 0
+            ? null
+            : completed[weekday] / required[weekday];
+      }
+    }
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.huge,
+      ),
+      children: <Widget>[
+        StatsPeriodPicker(period: period, onChanged: onPeriod),
+        const SizedBox(height: AppSpacing.md),
+        SizedBox(
+          height: 88,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              StatRow(
-                label: AppStrings.statBestStreak,
-                value: '${statistics.bestStreak}',
-                accent: accent,
+              Expanded(
+                child: StatCard(
+                  label: AppStrings.statScore,
+                  value: entry.score == null
+                      ? AppStrings.noValue
+                      : AppDates.percent(entry.score!.value),
+                  background: palette.warning.withValues(alpha: 0.28),
+                ),
               ),
-              if (statistics.bestWeekday != null) ...<Widget>[
-                const SizedBox(height: AppSpacing.sm),
-                StatRow(
-                  label: AppStrings.statBestDay,
-                  value: AppDates.weekdayLong(statistics.bestWeekday!),
-                  accent: accent,
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: StatCard(
+                  label: AppStrings.detailStreak,
+                  value: '${stats.currentStreak}',
+                  unit: AppStrings.days(stats.currentStreak),
+                  background: ramp.weakest,
                 ),
-              ],
-              if (statistics.slipDays > 0) ...<Widget>[
-                const SizedBox(height: AppSpacing.sm),
-                StatRow(
-                  label: AppStrings.statSlips,
-                  value: '${statistics.slipDays}',
-                  accent: palette.danger,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        SizedBox(
+          height: 88,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Expanded(
+                child: StatCard(
+                  label: AppStrings.statBestStreak,
+                  value: '${stats.bestStreak}',
+                  unit: AppStrings.days(stats.bestStreak),
+                  background: palette.surface,
                 ),
-              ],
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: StatCard(
+                  label: AppStrings.statCompletions,
+                  value: '${stats.completedDays}',
+                  // A fixed green member of the offered hues, so the four
+                  // cards keep their yellow/blue/paper/mint places whatever
+                  // colour this habit wears.
+                  background: context.habitRampFor(142).weakest,
+                ),
+              ),
             ],
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
-        Text(
-          AppStrings.statWeekdays,
-          style: text.labelSmall?.copyWith(color: palette.onSurfaceMuted),
-        ),
-        const SizedBox(height: AppSpacing.sm),
+        StatsCalendarCard(habit: habit, history: entry.history, today: today),
+        const SizedBox(height: AppSpacing.xl),
         AppSurface(
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              for (int index = 0; index < statistics.weekdayRates.length; index++)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                  child: WeekdayBar(
-                    weekday: index + 1,
-                    rate: statistics.weekdayRates[index],
-                    accent: accent,
+              Row(
+                children: <Widget>[
+                  Text(
+                    AppStrings.statWeekdays,
+                    style: text.labelLarge?.copyWith(
+                      color: palette.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
+                  const Spacer(),
+                  if (stats.bestWeekday != null)
+                    Text(
+                      '${AppDates.percent((stats.bestWeekdayRate! * 100).round())} '
+                      '${AppDates.weekdayLong(stats.bestWeekday!)}',
+                      style: text.bodySmall?.copyWith(
+                        color: palette.onSurfaceMuted,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              SizedBox(
+                height: 112,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: <Widget>[
+                    for (int index = 0; index < 7; index++)
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: <Widget>[
+                            Container(
+                              width: 28,
+                              height: displayRates[index] == null
+                                  ? 6
+                                  : 8 + 76 * displayRates[index]!,
+                              decoration: BoxDecoration(
+                                color: displayRates[index] == null
+                                    ? palette.surfaceSunken
+                                    : ramp.accent.withValues(
+                                        alpha:
+                                            0.35 + 0.65 * displayRates[index]!,
+                                      ),
+                                borderRadius: const BorderRadius.only(
+                                  topLeft: Radius.circular(8),
+                                  topRight: Radius.circular(8),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              AppDates.weekdayLetter(index + 1),
+                              style: text.bodySmall?.copyWith(
+                                color: palette.onSurfaceMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
                 ),
+              ),
             ],
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
-        Text(
-          AppStrings.statTrend,
-          style: text.labelSmall?.copyWith(color: palette.onSurfaceMuted),
+        AppSurface(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                AppStrings.streakHistory,
+                style: text.labelLarge?.copyWith(
+                  color: palette.onSurface,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              if (ranges.isEmpty)
+                Text(
+                  AppStrings.streakHistoryEmpty,
+                  style: text.bodySmall?.copyWith(
+                    color: palette.onSurfaceMuted,
+                  ),
+                )
+              else
+                for (int index = 0; index < ranges.length; index++) ...<Widget>[
+                  if (index > 0) const SizedBox(height: AppSpacing.sm),
+                  StreakRangeRow(range: ranges[index], accent: ramp.accent),
+                ],
+            ],
+          ),
         ),
-        const SizedBox(height: AppSpacing.sm),
-        if (statistics.scoreTrend.isEmpty)
+        if (stats.slipDays > 0) ...<Widget>[
+          const SizedBox(height: AppSpacing.xl),
           Text(
-            AppStrings.statTrendEmpty,
-            style: text.bodySmall?.copyWith(color: palette.onSurfaceMuted),
-          )
-        else
-          ScoreTrendBars(points: statistics.scoreTrend, accent: accent),
-        const SizedBox(height: AppSpacing.xl),
-        Text(
-          AppStrings.statMonths,
-          style: text.labelSmall?.copyWith(color: palette.onSurfaceMuted),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-              ],
-            ),
+            '${AppStrings.statSlips}: ${stats.slipDays}',
+            style: text.bodySmall?.copyWith(color: palette.danger),
           ),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            0,
-            AppSpacing.lg,
-            AppSpacing.huge,
-          ),
-          sliver: SliverList.separated(
-            itemCount: statistics.months.length,
-            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
-            itemBuilder: (BuildContext context, int index) =>
-                MonthBar(month: statistics.months[index], accent: accent),
-          ),
-        ),
+        ],
       ],
     );
   }
 }
 
-/// A label and a figure on one line.
-class StatRow extends StatelessWidget {
-  const StatRow({
+/// One figure on a tinted card: label at the top, numeral at the bottom.
+class StatCard extends StatelessWidget {
+  const StatCard({
     super.key,
     required this.label,
     required this.value,
-    required this.accent,
+    this.unit,
+    required this.background,
   });
 
   final String label;
   final String value;
-  final Color accent;
+  final String? unit;
+  final Color background;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     final TextTheme text = Theme.of(context).textTheme;
 
+    return AppSurface(
+      fillColor: background,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            label,
+            style: text.bodySmall?.copyWith(color: palette.onSurfaceMuted),
+          ),
+          const Spacer(),
+          AppNumeral(value: value, unit: unit, scale: AppNumeralScale.lg),
+        ],
+      ),
+    );
+  }
+}
+
+/// Week / Month / All time as three pills sharing one row.
+class StatsPeriodPicker extends StatelessWidget {
+  const StatsPeriodPicker({
+    super.key,
+    required this.period,
+    required this.onChanged,
+  });
+
+  final StatsPeriod period;
+  final ValueChanged<StatsPeriod> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme text = Theme.of(context).textTheme;
+    final List<String> labels = <String>[
+      AppStrings.statPeriodWeek,
+      AppStrings.statPeriodMonth,
+      AppStrings.statPeriodAll,
+    ];
+
     return Row(
       children: <Widget>[
-        Expanded(
-          child: Text(
-            label,
-            style: text.bodyMedium?.copyWith(color: palette.onSurfaceMuted),
+        for (
+          int index = 0;
+          index < StatsPeriod.values.length;
+          index++
+        ) ...<Widget>[
+          if (index > 0) const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Semantics(
+              button: true,
+              selected: period == StatsPeriod.values[index],
+              label: labels[index],
+              excludeSemantics: true,
+              child: GestureDetector(
+                onTap: () => onChanged(StatsPeriod.values[index]),
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  height: 48,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: period == StatsPeriod.values[index]
+                        ? palette.onSurface
+                        : palette.surface,
+                    borderRadius: AppRadii.pillAll,
+                    border: Border.all(
+                      color: period == StatsPeriod.values[index]
+                          ? palette.onSurface
+                          : palette.border,
+                      width: AppSizes.hairline,
+                    ),
+                  ),
+                  child: Text(
+                    labels[index],
+                    style: text.labelLarge?.copyWith(
+                      color: period == StatsPeriod.values[index]
+                          ? palette.background
+                          : palette.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
-        ),
-        Text(value, style: text.bodyLarge?.copyWith(color: accent)),
+        ],
       ],
     );
   }
 }
 
-/// One month: its name, its rate, and a bar showing it.
-class MonthBar extends StatelessWidget {
-  const MonthBar({super.key, required this.month, required this.accent});
+/// The current month as a grid of discs: done days filled in the habit's
+/// colour, today ringed, everything else quiet paper.
+class StatsCalendarCard extends StatelessWidget {
+  const StatsCalendarCard({
+    super.key,
+    required this.habit,
+    required this.history,
+    required this.today,
+  });
 
-  final MonthTotal month;
+  final Habit habit;
+  final Map<Day, DayLog> history;
+  final Day today;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme text = Theme.of(context).textTheme;
+    final Color accent = context.habitRampFor(habit.hue).accent;
+
+    final Day month = Day(today.year, today.month, 1);
+    final int daysInMonth = month.endOfMonth.day;
+    final Day firstColumn = month.startOfWeek(kDefaultWeekStartDay);
+    final int offset = month.daysSince(firstColumn);
+    final int rows = (offset + daysInMonth + 6) ~/ 7;
+
+    // Elapsed counts only days the habit actually asked for — a Mon/Wed/Fri
+    // habit on the 11th has had about five chances, not eleven.
+    int completed = 0;
+    int elapsed = 0;
+    for (int dayNumber = 1; dayNumber <= today.day; dayNumber++) {
+      final Day day = Day(month.year, month.month, dayNumber);
+      if (!ScheduleRules.countsForHistory(habit, day)) {
+        continue;
+      }
+      elapsed++;
+      if (habit.isSatisfiedBy(history[day])) {
+        completed++;
+      }
+    }
+
+    return AppSurface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Text(
+                '${AppDates.monthLong(month)} ${month.year}',
+                style: text.bodyLarge?.copyWith(
+                  color: palette.onSurface,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                AppStrings.elapsedOf(completed, elapsed),
+                style: text.bodySmall?.copyWith(color: palette.onSurfaceMuted),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: <Widget>[
+              for (int index = 0; index < 7; index++)
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      AppDates.weekdayLetter(index + 1),
+                      style: text.labelSmall?.copyWith(
+                        color: palette.onSurfaceMuted,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          for (int row = 0; row < rows; row++)
+            SizedBox(
+              height: 44,
+              child: Row(
+                children: <Widget>[
+                  for (int column = 0; column < 7; column++)
+                    Expanded(
+                      child: Center(
+                        child: _cell(
+                          context,
+                          firstColumn.addDays(row * 7 + column),
+                          offset,
+                          daysInMonth,
+                          accent,
+                          palette,
+                          text,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _cell(
+    BuildContext context,
+    Day day,
+    int offset,
+    int daysInMonth,
+    Color accent,
+    AppPalette palette,
+    TextTheme text,
+  ) {
+    // Leading days from the previous month keep their number, muted;
+    // trailing cells from the next month are simply not drawn.
+    if (day.isBefore(Day(today.year, today.month, 1))) {
+      return Text(
+        '${day.day}',
+        style: text.bodySmall?.copyWith(color: palette.onSurfaceMuted),
+      );
+    }
+    if (day.day > daysInMonth || day.month != today.month) {
+      return const SizedBox.shrink();
+    }
+
+    final bool satisfied =
+        !day.isAfter(today) && habit.isSatisfiedBy(history[day]);
+    final bool isToday = day.isSameDayAs(today);
+
+    return Semantics(
+      label: AppStrings.dayCellSemantics(
+        AppDates.weekdayLong(day.weekday),
+        day.day,
+        done: satisfied,
+      ),
+      excludeSemantics: true,
+      child: Container(
+        width: 38,
+        height: 38,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: satisfied ? accent : palette.surfaceSunken,
+          shape: BoxShape.circle,
+          border: isToday
+              ? Border.all(
+                  color: satisfied ? palette.onSurface : accent,
+                  width: 2,
+                )
+              : null,
+        ),
+        child: Text(
+          '${day.day}',
+          style: text.labelLarge?.copyWith(
+            color: satisfied ? palette.background : palette.onSurfaceMuted,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One streak's span and length, with the live one flagged in words.
+class StreakRangeRow extends StatelessWidget {
+  const StreakRangeRow({super.key, required this.range, required this.accent});
+
+  final StreakRange range;
   final Color accent;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     final TextTheme text = Theme.of(context).textTheme;
-    final double? rate = month.rate;
-    final String name = AppDates.monthLong(
-      Day(month.year, month.month, 1),
-    );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    String dateOf(Day day) =>
+        '${AppDates.ordinal(day.day)} ${AppDates.monthShort(day)}';
+
+    return Row(
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(name, style: text.bodyMedium),
-            ),
-            Text(
-              rate == null ? AppStrings.noValue : AppDates.percent((rate * 100).round()),
-              style: text.bodySmall?.copyWith(color: palette.onSurfaceMuted),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        ClipRRect(
-          borderRadius: AppRadii.pillAll,
-          child: SizedBox(
-            height: 6,
-            child: ColoredBox(
-              color: palette.surfaceSunken,
-              child: FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: (rate ?? 0).clamp(0.0, 1.0),
-                child: ColoredBox(color: accent),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                '${dateOf(range.start)} - ${dateOf(range.end)}',
+                style: text.bodyLarge?.copyWith(
+                  color: palette.onSurface,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                '${range.isCurrent ? AppStrings.activeStreak : AppStrings.streakWord} '
+                '· Started ${dateOf(range.start)} ${range.start.year}',
+                style: text.bodySmall?.copyWith(color: palette.onSurfaceMuted),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.xxs,
+          ),
+          decoration: BoxDecoration(
+            color: accent,
+            borderRadius: AppRadii.pillAll,
+          ),
+          child: Text(
+            '${range.days} ${AppStrings.days(range.days)}',
+            style: text.labelLarge?.copyWith(
+              color: palette.background,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
@@ -341,132 +709,10 @@ class StatisticsEmpty extends StatelessWidget {
         child: Text(
           AppStrings.statEmpty,
           style: text.bodyMedium?.copyWith(color: palette.onSurfaceMuted),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
         ),
-      ),
-    );
-  }
-}
-
-/// One weekday's completion rate.
-///
-/// Seven of these answer "when am I good at this", which no single percentage can. A
-/// weekday without enough samples says so instead of drawing a misleading zero.
-class WeekdayBar extends StatelessWidget {
-  const WeekdayBar({
-    super.key,
-    required this.weekday,
-    required this.rate,
-    required this.accent,
-  });
-
-  final int weekday;
-  final double? rate;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-    final TextTheme text = Theme.of(context).textTheme;
-
-    return Row(
-      children: <Widget>[
-        SizedBox(
-          width: 40,
-          child: Text(
-            AppDates.weekdayLong(weekday).substring(0, 3),
-            style: text.bodySmall?.copyWith(color: palette.onSurfaceMuted),
-          ),
-        ),
-        Expanded(
-          child: ClipRRect(
-            borderRadius: AppRadii.pillAll,
-            child: SizedBox(
-              height: 6,
-              child: ColoredBox(
-                color: palette.surfaceSunken,
-                child: FractionallySizedBox(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: (rate ?? 0).clamp(0.0, 1.0),
-                  child: ColoredBox(color: accent),
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        SizedBox(
-          width: 40,
-          child: Text(
-            rate == null ? AppStrings.noValue : AppDates.percent((rate! * 100).round()),
-            textAlign: TextAlign.end,
-            style: text.bodySmall?.copyWith(color: palette.onSurfaceMuted),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// The shape of the score over the last two weeks.
-///
-/// A row of slim bars rather than a line: at fourteen points, bars read as a rhythm and a
-/// line reads as noise. Height is the score; a low bar is a bad week, visibly.
-class ScoreTrendBars extends StatelessWidget {
-  const ScoreTrendBars({super.key, required this.points, required this.accent});
-
-  final List<({Day day, int score})> points;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-    final TextTheme text = Theme.of(context).textTheme;
-
-    return AppSurface(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          SizedBox(
-            height: 72,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: <Widget>[
-                for (final ({Day day, int score}) point in points)
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: accent.withValues(
-                            alpha: 0.25 + 0.75 * (point.score / 100),
-                          ),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                        child: SizedBox(height: 4 + 68 * (point.score / 100)),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: <Widget>[
-              Text(
-                '${AppDates.ordinal(points.first.day.day)} '
-                '${AppDates.monthShort(points.first.day)}',
-                style: text.bodySmall?.copyWith(color: palette.onSurfaceMuted),
-              ),
-              Text(
-                '${AppDates.ordinal(points.last.day.day)} '
-                '${AppDates.monthShort(points.last.day)}',
-                style: text.bodySmall?.copyWith(color: palette.onSurfaceMuted),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }

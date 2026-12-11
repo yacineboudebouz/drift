@@ -27,6 +27,28 @@ final class MonthTotal {
   double? get rate => required == 0 ? null : completed / required;
 }
 
+/// One unbroken run of counted, satisfied days.
+///
+/// Off-schedule days neither extend nor break a run — a Mon/Wed/Fri habit's
+/// Tuesday is simply not part of the story, matching the streak rules.
+final class StreakRange {
+  const StreakRange({
+    required this.start,
+    required this.end,
+    required this.days,
+    required this.isCurrent,
+  });
+
+  final Day start;
+  final Day end;
+
+  /// Counted, satisfied days in the run (off-days excluded).
+  final int days;
+
+  /// True for the run the current streak is still living in.
+  final bool isCurrent;
+}
+
 /// A habit's record, computed from its own history.
 final class HabitStatistics {
   const HabitStatistics({
@@ -58,6 +80,8 @@ final class HabitStatistics {
   final List<MonthTotal> months;
 
   final int currentStreak;
+
+  /// Best streak inside the built range — all-time when no range was given.
   final int bestStreak;
 
   /// Slips, for a quit habit. Zero for everything else.
@@ -97,10 +121,15 @@ abstract final class StatisticsRules {
   /// How many days of score history the trend shows.
   static const int trendDays = 14;
 
+  /// Builds the record for `[from]..today` — or the habit's whole life when
+  /// [from] is omitted. The current streak and score trend always describe
+  /// the habit as of [today]; everything else (totals, weekday rates, month
+  /// buckets, best streak) is bounded by the range.
   static HabitStatistics build({
     required Habit habit,
     required Map<Day, DayLog> history,
     required Day today,
+    Day? from,
     int monthsBack = 6,
   }) {
     final List<int> requiredPerWeekday = List<int>.filled(8, 0);
@@ -112,7 +141,14 @@ abstract final class StatisticsRules {
     int completedDays = 0;
     int slipDays = 0;
 
-    Day cursor = habit.startDay;
+    // The range never reaches back before the habit existed: a period that
+    // starts earlier (the 1st of the month for a habit begun on the 9th)
+    // would otherwise count phantom required days and drag every rate,
+    // weekday average and completion total down with them.
+    final Day rangeStart = from != null && from.isAfter(habit.startDay)
+        ? from
+        : habit.startDay;
+    Day cursor = rangeStart;
     while (!cursor.isAfter(today)) {
       if (ScheduleRules.countsForHistory(habit, cursor)) {
         final DayLog? log = history[cursor];
@@ -160,23 +196,24 @@ abstract final class StatisticsRules {
       }
     }
 
-    final List<MonthTotal> months = buckets.values
-        .map(
-          (({int year, int month, int required, int completed}) bucket) =>
-              MonthTotal(
-                year: bucket.year,
-                month: bucket.month,
-                required: bucket.required,
-                completed: bucket.completed,
-              ),
-        )
-        .toList()
-      ..sort((MonthTotal a, MonthTotal b) {
-        if (a.year != b.year) {
-          return a.year.compareTo(b.year);
-        }
-        return a.month.compareTo(b.month);
-      });
+    final List<MonthTotal> months =
+        buckets.values
+            .map(
+              (({int year, int month, int required, int completed}) bucket) =>
+                  MonthTotal(
+                    year: bucket.year,
+                    month: bucket.month,
+                    required: bucket.required,
+                    completed: bucket.completed,
+                  ),
+            )
+            .toList()
+          ..sort((MonthTotal a, MonthTotal b) {
+            if (a.year != b.year) {
+              return a.year.compareTo(b.year);
+            }
+            return a.month.compareTo(b.month);
+          });
 
     // Per-weekday rates for every day with enough samples, so the screen can show all
     // seven rather than only the winner.
@@ -207,6 +244,14 @@ abstract final class StatisticsRules {
       logs: history,
       today: today,
     );
+    // Best streak inside the range: score the same history against a habit
+    // that began at the range start, so a run reaching back before it
+    // cannot inflate the period's best.
+    final int scopedBest = StreakRules.compute(
+      habit: _startingAt(habit, rangeStart),
+      logs: history,
+      today: today,
+    ).best;
 
     return HabitStatistics(
       requiredDays: requiredDays,
@@ -217,10 +262,100 @@ abstract final class StatisticsRules {
           ? months.sublist(months.length - monthsBack)
           : months,
       currentStreak: streak.current,
-      bestStreak: streak.best,
+      bestStreak: scopedBest,
       slipDays: slipDays,
       weekdayRates: weekdayRates,
       scoreTrend: trend,
     );
   }
+
+  /// Every unbroken run of counted, satisfied days, newest first.
+  ///
+  /// The final open run is marked [StreakRange.isCurrent] when its length
+  /// is the live streak — including the grace-day case, where today is
+  /// counted but not yet done and the run officially survives until
+  /// tomorrow.
+  static List<StreakRange> streakRanges({
+    required Habit habit,
+    required Map<Day, DayLog> history,
+    required Day today,
+  }) {
+    final Habit scoped = habit.startingFromEarliest(history);
+    final List<StreakRange> ranges = <StreakRange>[];
+    Day? runStart;
+    Day? runEnd;
+    int runDays = 0;
+
+    void closeRun() {
+      if (runStart == null) {
+        return;
+      }
+      ranges.add(
+        StreakRange(
+          start: runStart!,
+          end: runEnd!,
+          days: runDays,
+          isCurrent: false,
+        ),
+      );
+      runStart = null;
+      runEnd = null;
+      runDays = 0;
+    }
+
+    Day cursor = scoped.startDay;
+    while (!cursor.isAfter(today)) {
+      if (ScheduleRules.countsForHistory(scoped, cursor)) {
+        if (scoped.isSatisfiedBy(history[cursor])) {
+          runStart ??= cursor;
+          runEnd = cursor;
+          runDays++;
+        } else {
+          closeRun();
+        }
+      }
+      cursor = cursor.next;
+    }
+    closeRun();
+
+    if (ranges.isNotEmpty) {
+      final int current = StreakRules.compute(
+        habit: scoped,
+        logs: history,
+        today: today,
+      ).current;
+      final StreakRange last = ranges.last;
+      if (current > 0 && last.days == current) {
+        ranges[ranges.length - 1] = StreakRange(
+          start: last.start,
+          end: last.end,
+          days: last.days,
+          isCurrent: true,
+        );
+      }
+    }
+
+    return ranges.reversed.toList(growable: false);
+  }
+
+  /// This habit, as if it had begun on [start].
+  static Habit _startingAt(Habit habit, Day start) => Habit(
+    id: habit.id,
+    title: habit.title,
+    description: habit.description,
+    type: habit.type,
+    tracking: habit.tracking,
+    schedule: habit.schedule,
+    hue: habit.hue,
+    iconIndex: habit.iconIndex,
+    categoryId: habit.categoryId,
+    reminderMinuteOfDay: habit.reminderMinuteOfDay,
+    startDay: start,
+    countGoal: habit.countGoal,
+    countUnit: habit.countUnit,
+    countStep: habit.countStep,
+    checklistItemIds: habit.checklistItemIds,
+    isArchived: habit.isArchived,
+    showStreaksOnTimeline: habit.showStreaksOnTimeline,
+  );
 }

@@ -53,14 +53,13 @@ class AppPill extends StatelessWidget {
     final Color background = switch (tone) {
       AppPillTone.accent => accentFill ?? palette.surfaceElevated,
       AppPillTone.danger => palette.danger,
-      AppPillTone.neutral =>
-        isSelected ? palette.onSurface : const Color(0x00000000),
+      AppPillTone.neutral => isSelected ? palette.onSurface : palette.surface,
     };
 
     final Color foreground = switch (tone) {
       AppPillTone.accent || AppPillTone.danger => palette.background,
       AppPillTone.neutral =>
-        isSelected ? palette.background : palette.onSurfaceMuted,
+        isSelected ? palette.background : palette.onSurface,
     };
 
     final Color stroke = switch (tone) {
@@ -86,9 +85,7 @@ class AppPill extends StatelessWidget {
             if (trailingCount != null)
               TextSpan(
                 text: ' ${trailingCount!}',
-                style: TextStyle(
-                  color: foreground.withValues(alpha: 0.55),
-                ),
+                style: TextStyle(color: foreground.withValues(alpha: 0.55)),
               ),
           ],
         ),

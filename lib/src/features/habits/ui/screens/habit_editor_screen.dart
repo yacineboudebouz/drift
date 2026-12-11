@@ -67,7 +67,9 @@ class _HabitEditorScreenState extends ConsumerState<HabitEditorScreen> {
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     final HabitEditorState form = ref.watch(habitEditorHolderProvider);
-    final HabitEditorHolder holder = ref.read(habitEditorHolderProvider.notifier);
+    final HabitEditorHolder holder = ref.read(
+      habitEditorHolderProvider.notifier,
+    );
     final AsyncValue<void> saving = ref.watch(habitSaveControllerProvider);
 
     return Scaffold(
@@ -103,7 +105,7 @@ class _HabitEditorScreenState extends ConsumerState<HabitEditorScreen> {
                   EditorTextField(
                     controller: _description,
                     label: AppStrings.fieldDescription,
-                    hint: AppStrings.fieldOptional,
+                    hint: AppStrings.fieldDescriptionHint,
                     maxLines: 2,
                     onChanged: holder.setDescription,
                   ),
@@ -130,7 +132,7 @@ class _HabitEditorScreenState extends ConsumerState<HabitEditorScreen> {
                         ? AppStrings.typeBuildHint
                         : AppStrings.typeQuitHint,
                     child: ChoiceChips(
-                      options: const <String>[
+                      options: <String>[
                         AppStrings.typeBuild,
                         AppStrings.typeQuit,
                       ],
@@ -172,15 +174,14 @@ class _HabitEditorScreenState extends ConsumerState<HabitEditorScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         ChoiceChips(
-                          options: const <String>[
+                          options: <String>[
                             AppStrings.trackingTick,
                             AppStrings.trackingCount,
                             AppStrings.trackingChecklist,
                           ],
                           selectedIndex: form.tracking.index,
-                          onSelected: (int index) => holder.setTracking(
-                            TrackingType.values[index],
-                          ),
+                          onSelected: (int index) =>
+                              holder.setTracking(TrackingType.values[index]),
                         ),
                         const SizedBox(height: AppSpacing.md),
                         TrackingDetail(
@@ -243,15 +244,17 @@ class _HabitEditorScreenState extends ConsumerState<HabitEditorScreen> {
                   if (saving.hasError) ...<Widget>[
                     Text(
                       AppStrings.saveFailed,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: palette.danger,
-                      ),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: palette.danger),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: AppSpacing.sm),
                   ],
                   AppButton(
-                    label: AppStrings.save,
+                    label: widget.habit == null
+                        ? AppStrings.saveHabit
+                        : AppStrings.save,
+                    tone: AppButtonTone.accent,
                     isBusy: saving.isLoading,
                     onPressed: form.isValid ? _save : null,
                   ),
@@ -296,8 +299,7 @@ class _HabitEditorScreenState extends ConsumerState<HabitEditorScreen> {
   /// is back-dating, not forward-dating.
   Future<void> _pickStartDay() async {
     final Day today = ref.read(todayProvider);
-    final Day current =
-        ref.read(habitEditorHolderProvider).startDay ?? today;
+    final Day current = ref.read(habitEditorHolderProvider).startDay ?? today;
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: DateTime(current.year, current.month, current.day),
@@ -325,10 +327,7 @@ class _HabitEditorScreenState extends ConsumerState<HabitEditorScreen> {
     ref
         .read(habitEditorHolderProvider.notifier)
         .setReminder(
-          ReminderRules.minuteOfDayOf(
-            hour: picked.hour,
-            minute: picked.minute,
-          ),
+          ReminderRules.minuteOfDayOf(hour: picked.hour, minute: picked.minute),
         );
   }
 
@@ -352,11 +351,7 @@ class _HabitEditorScreenState extends ConsumerState<HabitEditorScreen> {
 /// Back and title. The save action lives at the bottom of the form, within thumb
 /// reach, rather than in this row.
 class EditorHeader extends StatelessWidget {
-  const EditorHeader({
-    super.key,
-    required this.title,
-    required this.onClose,
-  });
+  const EditorHeader({super.key, required this.title, required this.onClose});
 
   final String title;
   final VoidCallback onClose;
@@ -368,36 +363,26 @@ class EditorHeader extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.sm,
+        AppSpacing.lg,
         AppSpacing.sm,
         AppSpacing.lg,
         0,
       ),
       child: Row(
         children: <Widget>[
-          Semantics(
-            button: true,
-            label: 'Back',
-            excludeSemantics: true,
-            child: GestureDetector(
-              onTap: onClose,
-              behavior: HitTestBehavior.opaque,
-              child: SizedBox(
-                width: AppSizes.tapTarget,
-                height: AppSizes.tapTarget,
-                child: Icon(
-                  AppIcons.back,
-                  color: palette.onSurface,
-                  size: AppSizes.iconLg,
-                ),
-              ),
-            ),
+          AppCircleAction(
+            icon: AppIcons.back,
+            label: AppStrings.back,
+            onPressed: onClose,
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               title,
-              style: text.titleLarge,
+              style: text.titleLarge?.copyWith(
+                color: palette.onSurface,
+                fontWeight: FontWeight.w800,
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -429,7 +414,7 @@ class FrequencyChoiceGrid extends StatelessWidget {
     };
 
     return ChoiceGrid(
-      options: const <String>[
+      options: <String>[
         AppStrings.freqEveryday,
         AppStrings.freqWeekdays,
         AppStrings.freqMonthDays,
@@ -497,10 +482,10 @@ class FrequencyDetail extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             ChoiceChips(
-              options: const <String>[AppStrings.perWeek, AppStrings.perMonth],
+              options: <String>[AppStrings.perWeek, AppStrings.perMonth],
               selectedIndex: unit.index,
-              onSelected: (int index) =>
-                  onQuotaUnit(PeriodUnit.values[index]),
+              useAccentSelection: true,
+              onSelected: (int index) => onQuotaUnit(PeriodUnit.values[index]),
             ),
           ],
         );
@@ -537,46 +522,44 @@ class TrackingDetail extends StatelessWidget {
         return const SizedBox.shrink();
 
       case TrackingType.count:
+        // Goal and unit side by side, each under its own label; the step is
+        // a full-width pill under them.
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            EditorTextField(
-              controller: goalController,
-              label: AppStrings.fieldGoal,
-              hint: AppStrings.fieldOptional,
-              keyboardType: TextInputType.number,
-              inputFormatters: <TextInputFormatter>[
-                FilteringTextInputFormatter.digitsOnly,
-              ],
-              error: form.showValidation ? form.countGoalError : null,
-              onChanged: holder.setCountGoalText,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            EditorTextField(
-              controller: unitController,
-              label: AppStrings.fieldUnit,
-              hint: AppStrings.fieldUnitHint,
-              onChanged: holder.setCountUnit,
-            ),
-            const SizedBox(height: AppSpacing.md),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Expanded(
-                  child: Text(
-                    AppStrings.fieldStep,
-                    style: text.labelSmall?.copyWith(
-                      color: palette.onSurfaceMuted,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  child: EditorTextField(
+                    controller: goalController,
+                    label: AppStrings.fieldGoal,
+                    hint: AppStrings.fieldOptional,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: <TextInputFormatter>[
+                      FilteringTextInputFormatter.digitsOnly,
+                    ],
+                    error: form.showValidation ? form.countGoalError : null,
+                    onChanged: holder.setCountGoalText,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
-                NumberStepper(
-                  value: form.countStep,
-                  onChanged: holder.setCountStep,
-                  max: 100,
+                Expanded(
+                  child: EditorTextField(
+                    controller: unitController,
+                    label: AppStrings.fieldUnit,
+                    hint: AppStrings.fieldUnitHint,
+                    onChanged: holder.setCountUnit,
+                  ),
                 ),
               ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            NumberStepper(
+              value: form.countStep,
+              onChanged: holder.setCountStep,
+              max: 100,
+              label: AppStrings.fieldStep,
             ),
           ],
         );
@@ -595,10 +578,14 @@ class TrackingDetail extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                AppPill(
-                  label: AppStrings.checklistAdd,
-                  isSelected: true,
-                  onTap: onAddItem,
+                SizedBox(
+                  height: 52,
+                  child: AppButton(
+                    label: AppStrings.checklistAdd,
+                    tone: AppButtonTone.accent,
+                    expand: false,
+                    onPressed: onAddItem,
+                  ),
                 ),
               ],
             ),
@@ -609,18 +596,56 @@ class TrackingDetail extends StatelessWidget {
                 style: text.bodySmall?.copyWith(color: palette.onSurfaceMuted),
               )
             else
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: <Widget>[
-                  for (final String item in form.checklistItems)
-                    AppPill(
-                      label: item,
-                      isSelected: true,
+              for (final String item in form.checklistItems)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: Semantics(
+                    button: true,
+                    label: '${AppStrings.remove} $item',
+                    excludeSemantics: true,
+                    child: GestureDetector(
                       onTap: () => holder.removeChecklistItem(item),
+                      behavior: HitTestBehavior.opaque,
+                      child: Container(
+                        height: 52,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                        ),
+                        decoration: BoxDecoration(
+                          color: palette.surface,
+                          borderRadius: AppRadii.mdAll,
+                          border: Border.all(
+                            color: palette.border,
+                            width: AppSizes.hairline,
+                          ),
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            Icon(
+                              Icons.check_box_outline_blank_rounded,
+                              size: AppSizes.iconMd,
+                              color: palette.accent,
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: Text(
+                                item,
+                                style: text.bodyLarge,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Icon(
+                              AppIcons.close,
+                              size: 18,
+                              color: palette.onSurfaceMuted,
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                ],
-              ),
+                  ),
+                ),
           ],
         );
     }
@@ -651,12 +676,9 @@ class ReminderRow extends StatelessWidget {
     final bool isOn = minuteOfDay != null;
 
     return AppSurface(
-      tone: AppSurfaceTone.sunken,
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.xs,
-        AppSpacing.xs,
-        AppSpacing.xs,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
       ),
       child: Row(
         children: <Widget>[
@@ -671,23 +693,19 @@ class ReminderRow extends StatelessWidget {
                     child: Text(
                       AppStrings.reminderOff,
                       style: text.bodyMedium?.copyWith(
-                        color: palette.onSurfaceMuted,
+                        color: palette.onSurface,
                       ),
                     ),
                   ),
           ),
           ExcludeSemantics(
-            child: Switch(
-              value: isOn,
-              onChanged: onToggle,
-            ),
+            child: Switch(value: isOn, onChanged: onToggle),
           ),
         ],
       ),
     );
   }
 }
-
 
 /// Shows the start date, and opens a picker.
 class StartDateRow extends StatelessWidget {
@@ -712,19 +730,14 @@ class StartDateRow extends StatelessWidget {
     final TextTheme text = Theme.of(context).textTheme;
 
     return AppSurface(
-      tone: AppSurfaceTone.sunken,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
-        vertical: AppSpacing.xs,
+        vertical: AppSpacing.sm,
       ),
       onTap: onPick,
       child: Row(
         children: <Widget>[
-          Icon(
-            AppIcons.calendar,
-            size: AppSizes.iconMd,
-            color: palette.onSurfaceMuted,
-          ),
+          Icon(AppIcons.calendar, size: AppSizes.iconMd, color: palette.accent),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(

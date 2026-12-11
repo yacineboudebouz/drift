@@ -57,7 +57,44 @@ class CompletionController extends _$CompletionController {
   Future<void> undoSlip(HabitDayEntry entry) =>
       _write(entry, ToggleCompletion.undoSlip(entry.log));
 
-  Future<void> _write(HabitDayEntry entry, DayLog next) async {
+  /// Marks several past days done at once, for the check-days calendar.
+  ///
+  /// Tick habits only: a count or checklist day is not "done" by fiat, and a
+  /// quit habit's clean days need no marking. Days already ticked are
+  /// skipped, so confirming a selection that overlaps history never un-ticks
+  /// anything. The writes land in one [DayLogRepository.writeMany]
+  /// transaction — catching up a month is one commit, not thirty.
+  Future<void> markTickedOnDays(HabitDayEntry entry, Iterable<Day> days) {
+    final List<({String habitId, Day day, DayLog log})> records =
+        <({String habitId, Day day, DayLog log})>[];
+    for (final Day day in days) {
+      final DayLog? current = entry.history[day];
+      if (current?.isCompleted ?? false) {
+        continue;
+      }
+      records.add(
+        (
+          habitId: entry.habit.id,
+          day: day,
+          log: ToggleCompletion.toggleTick(current),
+        ),
+      );
+    }
+    if (records.isEmpty) {
+      return Future<void>.value();
+    }
+    return _run(
+      () => ref.read(dayLogRepositoryProvider).writeMany(records),
+    );
+  }
+
+  Future<void> _write(HabitDayEntry entry, DayLog next) => _run(
+    () => ref
+        .read(dayLogRepositoryProvider)
+        .write(habitId: entry.habit.id, day: entry.day, log: next),
+  );
+
+  Future<void> _run(Future<void> Function() operation) async {
     // The double-tap guard: a fast second tap would otherwise race the first
     // write and could land the pair out of order.
     if (state.isLoading) {
@@ -66,9 +103,7 @@ class CompletionController extends _$CompletionController {
 
     state = const AsyncValue<void>.loading();
     try {
-      await ref
-          .read(dayLogRepositoryProvider)
-          .write(habitId: entry.habit.id, day: entry.day, log: next);
+      await operation();
       if (!ref.mounted) {
         return;
       }

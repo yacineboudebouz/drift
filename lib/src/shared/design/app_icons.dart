@@ -24,6 +24,9 @@ abstract final class AppIcons {
   /// A disclosure chevron — the row goes somewhere.
   static const IconData chevron = Icons.chevron_right_rounded;
 
+  /// The mirror chevron, for stepping back a month.
+  static const IconData chevronLeft = Icons.chevron_left_rounded;
+
   /// Settings.
   static const IconData settings = Icons.tune_rounded;
 
@@ -40,11 +43,38 @@ abstract final class AppIcons {
   /// Decrement.
   static const IconData minus = Icons.remove_rounded;
 
+  /// Dismiss a row's value.
+  static const IconData close = Icons.close_rounded;
+
+  /// Filing a habit away.
+  static const IconData archive = Icons.archive_rounded;
+
+  /// The home layout shapes.
+  static const IconData layout = Icons.view_list_rounded;
+
+  /// Writing a backup file.
+  static const IconData backup = Icons.cloud_upload_rounded;
+
+  /// Bringing a backup back.
+  static const IconData restore = Icons.history_rounded;
+
+  /// Deleting a habit.
+  static const IconData delete = Icons.delete_rounded;
+
+  /// Writing a note.
+  static const IconData noteEdit = Icons.edit_note_rounded;
+
   /// A write in flight.
   static const IconData busy = Icons.refresh_rounded;
 
   /// Filing habits into groups.
   static const IconData categories = Icons.category_rounded;
+
+  /// The app's language.
+  static const IconData language = Icons.language_rounded;
+
+  /// A badge not yet earned.
+  static const IconData lock = Icons.lock_rounded;
 
   /// Opening the badge ladder.
   static const IconData achievements = Icons.workspace_premium_rounded;

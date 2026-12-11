@@ -13,6 +13,13 @@ enum AppButtonTone {
 
   /// Secondary. Bordered and transparent, so it recedes next to a filled button.
   ghost,
+
+  /// The brand accent. For the one action the screen exists for — the share
+  /// button, the create button — never for decoration.
+  accent,
+
+  /// The completed green. For the button that marks a day done, in words.
+  success,
 }
 
 /// The app's action control.
@@ -53,6 +60,8 @@ class AppButton extends StatelessWidget {
             AppButtonTone.primary => palette.onSurface,
             AppButtonTone.danger => palette.danger,
             AppButtonTone.ghost => const Color(0x00000000),
+            AppButtonTone.accent => palette.accent,
+            AppButtonTone.success => palette.success,
           };
     final Color foreground = !enabled
         ? palette.onSurfaceDisabled
@@ -60,6 +69,8 @@ class AppButton extends StatelessWidget {
             AppButtonTone.primary => palette.background,
             AppButtonTone.danger => palette.onDanger,
             AppButtonTone.ghost => palette.onSurface,
+            AppButtonTone.accent => palette.onAccent,
+            AppButtonTone.success => palette.onSuccess,
           };
     final Border? border = tone == AppButtonTone.ghost
         ? Border.all(color: palette.borderStrong, width: AppSizes.hairline)
@@ -72,7 +83,7 @@ class AppButton extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: AppRadii.mdAll,
+        borderRadius: AppRadii.pillAll,
         border: border,
       ),
       child: Row(

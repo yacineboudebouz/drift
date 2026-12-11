@@ -29,6 +29,12 @@ final class DayAgendaBuilder {
   /// [day] is the day being *evaluated*; [historyEnd] is how far the data
   /// reaches. They are usually different: you can look at last Tuesday while the
   /// history runs to today.
+  ///
+  /// The score is the one per-habit number that does **not** follow [day]: it
+  /// is anchored at [historyEnd], so it is the habit's overall strength right
+  /// now and reads the same on every viewed day. Streaks, satisfaction and the
+  /// log stay evaluated as of [day] — browsing backwards shows that day's own
+  /// answer everywhere except the score.
   DayAgenda build({
     required List<Habit> habits,
     required Map<String, Map<Day, DayLog>> logsByHabit,
@@ -82,7 +88,11 @@ final class DayAgendaBuilder {
       ),
       isSatisfied: habit.isSatisfiedBy(log),
       streak: streak,
-      score: ScoreRules.compute(habit: habit, logs: logs, today: day),
+      // Anchored at historyEnd, not the viewed day: the score is a general
+      // property of the habit as of the latest data, so stepping back to
+      // yesterday must not blank it (or recompute it from a window that
+      // starts before the habit existed on that viewed day).
+      score: ScoreRules.compute(habit: habit, logs: logs, today: historyEnd),
       quotaProgress: schedule is QuotaSchedule
           ? ScheduleRules.quotaProgress(
               habit: habit,

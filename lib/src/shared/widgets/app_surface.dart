@@ -31,6 +31,7 @@ class AppSurface extends StatelessWidget {
     this.radius = AppRadii.lg,
     this.borderColor,
     this.onTap,
+    this.fillColor,
   });
 
   final Widget child;
@@ -40,14 +41,20 @@ class AppSurface extends StatelessWidget {
   final Color? borderColor;
   final VoidCallback? onTap;
 
+  /// Overrides the tone's fill — for a panel tinted by data rather than by
+  /// role, such as a habit card carrying its habit's palest ramp step.
+  final Color? fillColor;
+
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final Color fill = switch (tone) {
-      AppSurfaceTone.base => palette.surface,
-      AppSurfaceTone.elevated => palette.surfaceElevated,
-      AppSurfaceTone.sunken => palette.surfaceSunken,
-    };
+    final Color fill =
+        fillColor ??
+        switch (tone) {
+          AppSurfaceTone.base => palette.surface,
+          AppSurfaceTone.elevated => palette.surfaceElevated,
+          AppSurfaceTone.sunken => palette.surfaceSunken,
+        };
     final Color stroke = borderColor ?? palette.border;
 
     final Widget content = DecoratedBox(

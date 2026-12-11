@@ -184,7 +184,7 @@ final class ReminderService {
         next.hour,
         next.minute,
       ),
-      notificationDetails: const NotificationDetails(
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,
           AppStrings.reminderChannelName,

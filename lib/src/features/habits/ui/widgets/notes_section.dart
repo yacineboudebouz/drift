@@ -53,11 +53,57 @@ class _NotesSectionState extends ConsumerState<NotesSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        // Composing is its own screen now: a form field wedged under the action row gave
-        // a paragraph of thought four lines of room.
-        AppTextAction(
-          label: AppStrings.newNote,
-          onPressed: () => _compose(context),
+        Row(
+          children: <Widget>[
+            Text(
+              AppStrings.notes,
+              style: text.labelLarge?.copyWith(
+                color: palette.onSurface,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const Spacer(),
+            // Composing is its own screen: a form field wedged under the
+            // action row gave a paragraph of thought four lines of room.
+            Semantics(
+              button: true,
+              label: AppStrings.newNote,
+              excludeSemantics: true,
+              child: GestureDetector(
+                onTap: () => _compose(context),
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  height: 36,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: context.habitRampFor(widget.hue).weakest,
+                    borderRadius: AppRadii.pillAll,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(
+                        AppIcons.noteEdit,
+                        size: 15,
+                        color: palette.onSurface,
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Text(
+                        AppStrings.newNote,
+                        style: text.labelLarge?.copyWith(
+                          color: palette.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
         if (hasFailed) ...<Widget>[
           const SizedBox(height: AppSpacing.sm),
@@ -67,35 +113,46 @@ class _NotesSectionState extends ConsumerState<NotesSection> {
           ),
         ],
         const SizedBox(height: AppSpacing.md),
-        switch (notes) {
-          AsyncData<List<Note>>(value: final List<Note> list) =>
-            list.isEmpty
-                ? Text(
-                    AppStrings.noteEmpty,
-                    style: text.bodySmall?.copyWith(
-                      color: palette.onSurfaceMuted,
-                    ),
-                  )
-                : Column(
-                    children: <Widget>[
-                      for (final Note note in list)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                          child: NoteTile(
-                            note: note,
-                            onDelete: () => ref
-                                .read(noteControllerProvider.notifier)
-                                .remove(note.id),
-                          ),
-                        ),
-                    ],
-                  ),
-          AsyncError<List<Note>>() => Text(
-            AppStrings.noteFailed,
-            style: text.bodySmall?.copyWith(color: palette.danger),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: palette.surface,
+            borderRadius: AppRadii.lgAll,
+            border: Border.all(color: palette.border, width: AppSizes.hairline),
           ),
-          _ => const SizedBox(height: AppSizes.tapTarget),
-        },
+          child: switch (notes) {
+            AsyncData<List<Note>>(value: final List<Note> list) =>
+              list.isEmpty
+                  ? Text(
+                      AppStrings.noteEmpty,
+                      style: text.bodySmall?.copyWith(
+                        color: palette.onSurfaceMuted,
+                      ),
+                    )
+                  : Column(
+                      children: <Widget>[
+                        for (final Note note in list)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppSpacing.sm,
+                            ),
+                            child: NoteTile(
+                              note: note,
+                              onDelete: () => ref
+                                  .read(noteControllerProvider.notifier)
+                                  .remove(note.id),
+                            ),
+                          ),
+                      ],
+                    ),
+            AsyncError<List<Note>>() => Text(
+              AppStrings.noteFailed,
+              style: text.bodySmall?.copyWith(color: palette.danger),
+            ),
+            _ => const SizedBox(height: AppSizes.tapTarget),
+          },
+        ),
       ],
     );
   }
@@ -148,11 +205,7 @@ class NotePhoto extends ConsumerWidget {
 
 /// One note: what was written, and when.
 class NoteTile extends StatelessWidget {
-  const NoteTile({
-    super.key,
-    required this.note,
-    required this.onDelete,
-  });
+  const NoteTile({super.key, required this.note, required this.onDelete});
 
   final Note note;
   final VoidCallback onDelete;

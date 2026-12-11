@@ -6,9 +6,8 @@ import '../../../../shared/content/app_strings.dart';
 import '../../../../shared/design/design.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_confirm_dialog.dart';
-import '../../../../shared/widgets/app_icon_action.dart';
+import '../../../../shared/widgets/app_circle_action.dart';
 import '../../../../shared/widgets/app_numeral.dart';
-import '../../../../shared/widgets/app_pill.dart';
 import '../../../../shared/widgets/app_surface.dart';
 import '../../../../shared/widgets/app_text_action.dart';
 import '../../data/repositories/habit_repository.dart';
@@ -21,16 +20,15 @@ import '../state/habit_editor_holder.dart';
 import './habit_editor_screen.dart';
 import './achievements_screen.dart';
 import './statistics_screen.dart';
+import '../widgets/check_days_sheet.dart';
 import '../widgets/milestone_timeline.dart';
 import '../widgets/notes_section.dart';
-import '../widgets/stat_fact.dart';
 
 /// One habit, in full.
 ///
-/// A collapsing hero, the numbers, today's action, and the story. Built from
-/// slivers so the habit's colour can own the top of the screen and then get out of
-/// the way — the header is decoration, and decoration should not cost you reading
-/// room.
+/// A fixed tinted header, the numbers, today's action, and the story in a
+/// plain scrolling list underneath. The header never collapses: the
+/// habit's identity stays on screen while its history scrolls.
 class HabitDetailScreen extends ConsumerWidget {
   const HabitDetailScreen({super.key, required this.habitId});
 
@@ -44,11 +42,11 @@ class HabitDetailScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: context.palette.background,
+      // No SafeArea here: the tinted header bleeds to the top edge of the
+      // screen and insets its own content below the status bar.
       body: switch (detail) {
         AsyncData<HabitDayEntry?>(value: final HabitDayEntry? entry) =>
-          entry == null
-              ? const DetailMissing()
-              : DetailSlivers(entry: entry),
+          entry == null ? const DetailMissing() : DetailSlivers(entry: entry),
         AsyncError<HabitDayEntry?>() => const DetailMissing(),
         _ => const Center(child: CircularProgressIndicator()),
       },
@@ -57,16 +55,72 @@ class HabitDetailScreen extends ConsumerWidget {
 }
 
 /// The scrolling surface of the detail screen.
-class DetailSlivers extends ConsumerWidget {
+///
+/// Holds the day the action applies to. It defaults to today ([entry]) and
+/// can be moved to an earlier day with [DayFocusControl]; everything except
+/// the action — stats, milestones, notes — stays anchored to today, so
+/// browsing a past day never rewrites what the habit reports about itself.
+class DetailSlivers extends ConsumerStatefulWidget {
   const DetailSlivers({super.key, required this.entry});
 
   final HabitDayEntry entry;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DetailSlivers> createState() => _DetailSliversState();
+}
+
+class _DetailSliversState extends ConsumerState<DetailSlivers> {
+  /// The day being checked. Null means today — the entry as provided.
+  Day? _focusedDay;
+
+  /// The check-days calendar, and what its confirmed days do.
+  ///
+  /// A tick habit marks them all done in one write and stays on today; any
+  /// other tracking type cannot be marked done by fiat, so the single picked
+  /// day becomes the focused day and the action below applies to it.
+  Future<void> _openCheckDays() async {
+    final HabitDayEntry entry = widget.entry;
+    final Day focusedDay = _focusedDay ?? entry.day;
+    final Set<Day>? picked = await showCheckDaysSheet(
+      context,
+      entry: entry,
+      focusedDay: focusedDay,
+    );
+    if (!mounted || picked == null || picked.isEmpty) {
+      return;
+    }
+    final Habit habit = entry.habit;
+    if (habit.tracking == TrackingType.tick && !habit.isQuit) {
+      final CompletionController controller = ref.read(
+        completionControllerProvider(habit.id).notifier,
+      );
+      await controller.markTickedOnDays(entry, picked);
+    } else {
+      setState(() => _focusedDay = picked.first);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final HabitDayEntry entry = widget.entry;
     final AppPalette palette = context.palette;
     final TextTheme text = Theme.of(context).textTheme;
     final Habit habit = entry.habit;
+
+    final Day focusedDay = _focusedDay ?? entry.day;
+    final HabitDayEntry focusedEntry = focusedDay.isSameDayAs(entry.day)
+        ? entry
+        : const DayAgendaBuilder()
+              .build(
+                habits: <Habit>[entry.habit],
+                logsByHabit: <String, Map<Day, DayLog>>{
+                  entry.habit.id: entry.history,
+                },
+                day: focusedDay,
+                historyEnd: entry.historyEnd,
+              )
+              .entries
+              .first;
 
     final bool isBusy = ref
         .watch(completionControllerProvider(habit.id))
@@ -83,202 +137,121 @@ class DetailSlivers extends ConsumerWidget {
       today: entry.day,
       notes: notes,
     );
-    final List<TimelineRow> rows = groupMilestones(milestones);
+    final Day captionDay = milestones.isEmpty
+        ? entry.day
+        : milestones.first.day;
 
-    return CustomScrollView(
-      slivers: <Widget>[
-        SliverAppBar(
-          pinned: true,
-          expandedHeight: 196,
-          backgroundColor: palette.background,
-          surfaceTintColor: const Color(0x00000000),
-          leadingWidth: 56,
-          leading: Center(
-            child: Semantics(
-              button: true,
-              label: 'Back',
-              excludeSemantics: true,
-              child: GestureDetector(
-                onTap: () => Navigator.of(context).pop(),
-                behavior: HitTestBehavior.opaque,
-                child: SizedBox(
-                  width: AppSizes.tapTarget,
-                  height: AppSizes.tapTarget,
-                  child: Icon(AppIcons.back, color: palette.onSurface),
-                ),
+    // A fixed header over a scrolling list — no collapsing sliver. The
+    // habit's identity stays put while its story scrolls underneath.
+    return Column(
+      children: <Widget>[
+        DetailHeader(
+          entry: entry,
+          onBack: () => Navigator.of(context).pop(),
+          onAchievements: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => AchievementsScreen(
+                habitId: habit.id,
+                habitTitle: habit.title,
+                hue: habit.hue,
+                iconIndex: habit.iconIndex,
               ),
             ),
           ),
-          actions: <Widget>[
-            AppIconAction(
-              icon: AppIcons.achievements,
-              label: AppStrings.achievements,
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => AchievementsScreen(
-                    habitId: habit.id,
-                    habitTitle: habit.title,
-                    hue: habit.hue,
-                  ),
-                ),
+          onStatistics: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => StatisticsScreen(
+                habitId: habit.id,
+                habitTitle: habit.title,
+                hue: habit.hue,
+                iconIndex: habit.iconIndex,
               ),
             ),
-            AppIconAction(
-              icon: AppIcons.chart,
-              label: AppStrings.statistics,
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => StatisticsScreen(
-                    habitId: habit.id,
-                    habitTitle: habit.title,
-                    hue: habit.hue,
-                  ),
-                ),
+          ),
+          onEdit: () {
+            // Prepared here, in a callback, not in the editor's initState.
+            ref.read(habitEditorHolderProvider.notifier).load(habit);
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => HabitEditorScreen(habit: habit),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(right: AppSpacing.sm),
-              child: Center(
-                child: AppTextAction(
-                  label: AppStrings.edit,
-                  onPressed: () {
-                    // Prepared here, in a callback, not in the editor's initState.
-                    ref.read(habitEditorHolderProvider.notifier).load(habit);
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => HabitEditorScreen(habit: habit),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
-          ],
-          flexibleSpace: FlexibleSpaceBar(
-            collapseMode: CollapseMode.parallax,
-            titlePadding: const EdgeInsetsDirectional.only(
-              start: 56,
-              end: 16,
-              bottom: 14,
-            ),
-            title: Text(
-              habit.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: text.titleLarge,
-            ),
-            background: DetailHero(hue: habit.hue, iconIndex: habit.iconIndex),
-          ),
+            );
+          },
         ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.sm,
-            AppSpacing.lg,
-            0,
-          ),
-          sliver: SliverToBoxAdapter(
-            child: DetailStats(entry: entry),
-          ),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.lg,
-            0,
-          ),
-          sliver: SliverToBoxAdapter(
-            child: DetailAction(
-              entry: entry,
-              isBusy: isBusy,
-              controller: controller,
-            ),
-          ),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.xl,
-            AppSpacing.lg,
-            0,
-          ),
-          sliver: SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  AppStrings.notes,
-                  style: text.labelSmall?.copyWith(
-                    color: palette.onSurfaceMuted,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                NotesSection(
-                  habitId: habit.id,
-                  habitTitle: habit.title,
-                  day: entry.day,
-                  hue: habit.hue,
-                ),
-              ],
-            ),
-          ),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.lg,
-            0,
-          ),
-          sliver: SliverToBoxAdapter(
-            child: Text(
-              AppStrings.milestones,
-              style: text.labelSmall?.copyWith(color: palette.onSurfaceMuted),
-            ),
-          ),
-        ),
-        if (rows.isEmpty)
-          SliverPadding(
+        Expanded(
+          child: ListView(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.lg,
               AppSpacing.md,
               AppSpacing.lg,
-              0,
+              AppSpacing.huge,
             ),
-            sliver: SliverToBoxAdapter(
-              child: Text(
-                AppStrings.milestonesEmpty,
-                style: text.bodySmall?.copyWith(
-                  color: palette.onSurfaceMuted,
-                ),
+            children: <Widget>[
+              DetailStats(entry: entry),
+              const SizedBox(height: AppSpacing.xl),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  DayFocusControl(
+                    entry: entry,
+                    focusedDay: focusedDay,
+                    onSelectDay: (Day day) => setState(() => _focusedDay = day),
+                    onOpenCheckDays: _openCheckDays,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  DetailAction(
+                    entry: focusedEntry,
+                    isBusy: isBusy,
+                    controller: controller,
+                  ),
+                ],
               ),
-            ),
-          )
-        else
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            sliver: SliverList.builder(
-              itemCount: rows.length,
-              itemBuilder: (BuildContext context, int index) =>
-                  switch (rows[index]) {
-                    TimelineMonthRow(:final String label) => MonthHeaderTile(
-                      label: label,
+              const SizedBox(height: AppSpacing.xl),
+              // The section carries its own heading row (Notes + New note) so
+              // the pill can sit opposite the label it belongs to.
+              NotesSection(
+                habitId: habit.id,
+                habitTitle: habit.title,
+                day: entry.day,
+                hue: habit.hue,
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              Row(
+                children: <Widget>[
+                  Text(
+                    AppStrings.milestones,
+                    style: text.labelLarge?.copyWith(
+                      color: palette.onSurface,
+                      fontWeight: FontWeight.w600,
                     ),
-                    TimelineMilestoneRow(:final Milestone milestone) =>
-                      MilestoneTile(milestone: milestone, hue: habit.hue),
-                  },
-            ),
-          ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.xl,
-            AppSpacing.lg,
-            AppSpacing.huge,
-          ),
-          sliver: SliverToBoxAdapter(
-            child: DangerZone(habitId: habit.id),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '${AppDates.monthLong(captionDay)} ${captionDay.year}',
+                    style: text.bodySmall?.copyWith(
+                      color: palette.onSurfaceMuted,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              if (milestones.isEmpty)
+                Text(
+                  AppStrings.milestonesEmpty,
+                  style: text.bodySmall?.copyWith(
+                    color: palette.onSurfaceMuted,
+                  ),
+                )
+              else
+                for (int index = 0; index < milestones.length; index++)
+                  MilestoneTile(
+                    milestone: milestones[index],
+                    hue: habit.hue,
+                    isFirst: index == 0,
+                  ),
+              const SizedBox(height: AppSpacing.xl),
+              DangerZone(habitId: habit.id),
+            ],
           ),
         ),
       ],
@@ -286,71 +259,224 @@ class DetailSlivers extends ConsumerWidget {
   }
 }
 
-/// The habit's colour, owning the top of the screen.
+/// The habit's colour, owning the top of the screen — fixed, not collapsing.
 ///
-/// One gradient and one soft bloom, both from the habit's own hue. No imagery —
-/// the colour *is* the identity, and a second decoration would fight the title
-/// that sits on top of it.
-class DetailHero extends StatelessWidget {
-  const DetailHero({super.key, required this.hue, required this.iconIndex});
+/// One flat tint — the habit's palest ramp step — with rounded bottom
+/// corners, so the header reads as a card over the page. Back and the two
+/// circle actions sit on its first row; the status pill, title and glyph
+/// disc follow under them. Nothing here scrolls away: the list below
+/// moves, the habit's identity stays put.
+class DetailHeader extends StatelessWidget {
+  const DetailHeader({
+    super.key,
+    required this.entry,
+    required this.onBack,
+    required this.onAchievements,
+    required this.onStatistics,
+    required this.onEdit,
+  });
 
-  final double hue;
-  final int iconIndex;
+  final HabitDayEntry entry;
+  final VoidCallback onBack;
+  final VoidCallback onAchievements;
+  final VoidCallback onStatistics;
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final Color accent = context.habitRampFor(hue).accent;
+    final TextTheme text = Theme.of(context).textTheme;
+    final Habit habit = entry.habit;
+    final HabitColorRamp ramp = context.habitRampFor(habit.hue);
+    final double topInset = MediaQuery.paddingOf(context).top;
 
-    return Stack(
-      fit: StackFit.expand,
-      children: <Widget>[
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: <Color>[
-                accent.withValues(alpha: 0.24),
-                accent.withValues(alpha: 0.06),
-                palette.background,
-              ],
-              stops: const <double>[0, 0.55, 1],
-            ),
+    return ClipRRect(
+      borderRadius: const BorderRadius.only(
+        bottomLeft: Radius.circular(24),
+        bottomRight: Radius.circular(24),
+      ),
+      child: ColoredBox(
+        color: ramp.weakest,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            // Below the status bar: the tint itself bleeds to the top edge
+            // of the screen, its content starts here.
+            topInset + AppSpacing.md,
+            AppSpacing.lg,
+            AppSpacing.md,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  AppCircleAction(
+                    icon: AppIcons.back,
+                    label: AppStrings.back,
+                    onPressed: onBack,
+                  ),
+                  const Spacer(),
+                  AppCircleAction(
+                    icon: AppIcons.achievements,
+                    label: AppStrings.achievements,
+                    onPressed: onAchievements,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  AppCircleAction(
+                    icon: AppIcons.chart,
+                    label: AppStrings.statistics,
+                    onPressed: onStatistics,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Semantics(
+                    button: true,
+                    label: AppStrings.edit,
+                    excludeSemantics: true,
+                    child: GestureDetector(
+                      onTap: onEdit,
+                      behavior: HitTestBehavior.opaque,
+                      child: Container(
+                        height: 44,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                        ),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: palette.surface,
+                          borderRadius: AppRadii.pillAll,
+                          border: Border.all(
+                            color: palette.border,
+                            width: AppSizes.hairline,
+                          ),
+                        ),
+                        child: Text(
+                          AppStrings.edit,
+                          style: text.bodyLarge?.copyWith(
+                            color: palette.onSurface,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        if (habit.isQuit || entry.isSatisfied) ...<Widget>[
+                          DetailStatusPill(entry: entry),
+                          const SizedBox(height: AppSpacing.xs),
+                        ],
+                        Text(
+                          habit.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.titleLarge?.copyWith(
+                            color: palette.onSurface,
+                            fontSize: AppTypeScale.titleXl,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: palette.surface,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      AppHabitIcons.at(habit.iconIndex),
+                      size: 26,
+                      color: ramp.accent,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
-        Positioned(
-          right: -40,
-          top: -30,
-          child: Container(
-            width: 180,
-            height: 180,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: accent.withValues(alpha: 0.10),
-            ),
-          ),
-        ),
-        // The habit's glyph, large and quiet behind the title.
-        Positioned(
-          right: AppSpacing.lg,
-          top: 64,
-          child: Icon(
-            AppHabitIcons.at(iconIndex),
-            size: 44,
-            color: accent.withValues(alpha: 0.55),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
 
-/// How the habit is doing, and how today reads.
+/// Today's verdict on this habit, as a pill above its title.
 ///
-/// The current streak is the headline; best and score are footnotes. Three equal
-/// boxes would have said all three matter equally, which is not true and is the
-/// shape every generated screen reaches for.
+/// A build habit earns it by being done; a quit habit always wears one —
+/// clean in its own colour, slipped in danger — because for quit habits
+/// both states are news.
+class DetailStatusPill extends StatelessWidget {
+  const DetailStatusPill({super.key, required this.entry});
+
+  final HabitDayEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme text = Theme.of(context).textTheme;
+    final Habit habit = entry.habit;
+    final bool slipped = habit.isQuit && !entry.isSatisfied;
+
+    final Color background = slipped
+        ? palette.danger
+        : habit.isQuit
+        ? context.habitRampFor(habit.hue).accent
+        : palette.accent;
+    final Color foreground = slipped
+        ? palette.onDanger
+        : habit.isQuit
+        ? palette.background
+        : palette.onAccent;
+    final String label = slipped
+        ? AppStrings.statusSlipped
+        : habit.isQuit
+        ? AppStrings.statusClean
+        : AppStrings.doneToday;
+
+    return Container(
+      height: 32,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: AppRadii.pillAll,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(
+            slipped ? AppIcons.slip : AppIcons.check,
+            size: 14,
+            color: foreground,
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          Text(
+            label,
+            style: text.labelLarge?.copyWith(
+              color: foreground,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The habit's numbers, as two cards: streak on paper, score on amber.
+///
+/// The score card is the pale amber of the home pill it feeds — same number,
+/// same colour, so the two screens read as one system.
 class DetailStats extends StatelessWidget {
   const DetailStats({super.key, required this.entry});
 
@@ -361,82 +487,180 @@ class DetailStats extends StatelessWidget {
     final AppPalette palette = context.palette;
     final TextTheme text = Theme.of(context).textTheme;
     final Habit habit = entry.habit;
-    final Color accent = context.habitRampFor(habit.hue).accent;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: <Widget>[
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  AppNumeral(
-                    value: '${entry.streak.current}',
-                    unit: AppStrings.days(entry.streak.current),
-                    scale: AppNumeralScale.xl,
+        SizedBox(
+          height: 96,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Expanded(
+                child: AppSurface(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        AppStrings.detailStreak,
+                        style: text.bodySmall?.copyWith(
+                          color: palette.onSurfaceMuted,
+                        ),
+                      ),
+                      const Spacer(),
+                      AppNumeral(
+                        value: '${entry.streak.current}',
+                        unit: AppStrings.days(entry.streak.current),
+                        scale: AppNumeralScale.lg,
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    AppStrings.detailStreak,
-                    style: text.labelSmall?.copyWith(
-                      color: palette.onSurfaceMuted,
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                StatFact(
-                  label: AppStrings.detailBest,
-                  value: '${entry.streak.best}',
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: AppSurface(
+                  fillColor: palette.warning.withValues(alpha: 0.28),
+                  borderColor: const Color(0x00000000),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Text(
+                            AppStrings.detailScore,
+                            style: text.bodySmall?.copyWith(
+                              color: palette.onSurface,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            AppStrings.bestLine(entry.streak.best),
+                            style: text.bodySmall?.copyWith(
+                              color: palette.onSurfaceMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Spacer(),
+                      AppNumeral(
+                        value: entry.score == null
+                            ? AppStrings.noValue
+                            : AppDates.percent(entry.score!.value),
+                        scale: AppNumeralScale.lg,
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                StatFact(
-                  label: AppStrings.detailScore,
-                  value: entry.score == null
-                      ? AppStrings.noValue
-                      : AppDates.percent(entry.score!.value),
-                  valueColour: accent,
-                ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
         if (habit.description.isNotEmpty) ...<Widget>[
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.md),
           Text(habit.description, style: text.bodyMedium),
         ],
-        const SizedBox(height: AppSpacing.md),
-        Row(
-          children: <Widget>[
-            if (entry.isSatisfied || (habit.isQuit && !entry.isSatisfied))
-              AppPill(
-                label: habit.isQuit
-                    ? (entry.isSatisfied
-                          ? AppStrings.statusClean
-                          : AppStrings.statusSlipped)
-                    : AppStrings.statusDone,
-                tone: habit.isQuit && !entry.isSatisfied
-                    ? AppPillTone.danger
-                    : AppPillTone.accent,
-                hue: habit.hue,
-              ),
-          ],
-        ),
       ],
     );
   }
 }
 
-/// Whatever this habit actually wants from you today.
+/// Which day the action below applies to, and the way to other days.
+///
+/// The chip shows the focused day; tapping it opens the check-days calendar
+/// (see [showCheckDaysSheet]), where past days — including days before the
+/// habit's start day, which re-base the habit when checked — can be picked.
+/// When the focused day is before the habit began, that is said out loud
+/// rather than left for the user to wonder whether the tap did anything.
+class DayFocusControl extends StatelessWidget {
+  const DayFocusControl({
+    super.key,
+    required this.entry,
+    required this.focusedDay,
+    required this.onSelectDay,
+    required this.onOpenCheckDays,
+  });
+
+  /// Today's entry: the anchor for the habit and for today itself.
+  final HabitDayEntry entry;
+
+  final Day focusedDay;
+  final ValueChanged<Day> onSelectDay;
+  final VoidCallback onOpenCheckDays;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme text = Theme.of(context).textTheme;
+    final Day today = entry.historyEnd;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          AppStrings.detailCheckOtherDates,
+          style: text.labelLarge?.copyWith(
+            color: palette.onSurface,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: AppSurface(
+                tone: AppSurfaceTone.sunken,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm,
+                ),
+                onTap: onOpenCheckDays,
+                child: Row(
+                  children: <Widget>[
+                    Icon(
+                      AppIcons.calendar,
+                      size: AppSizes.iconMd,
+                      color: palette.onSurface,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        AppDates.dayHeader(focusedDay, today),
+                        style: text.bodyLarge,
+                      ),
+                    ),
+                    Icon(
+                      AppIcons.chevron,
+                      size: AppSizes.iconSm,
+                      color: palette.onSurfaceMuted,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (!focusedDay.isSameDayAs(today)) ...<Widget>[
+              const SizedBox(width: AppSpacing.sm),
+              AppTextAction(
+                label: AppStrings.detailBackToToday,
+                onPressed: () => onSelectDay(today),
+              ),
+            ],
+          ],
+        ),
+        if (focusedDay.isBefore(entry.habit.startDay)) ...<Widget>[
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            AppStrings.detailBeforeStartHint,
+            style: text.bodySmall?.copyWith(color: palette.onSurfaceMuted),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Whatever this habit actually wants from you on the focused day — today,
+/// or the earlier day picked in [DayFocusControl] above it.
 class DetailAction extends StatelessWidget {
   const DetailAction({
     super.key,
@@ -470,9 +694,8 @@ class DetailAction extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Text(
             AppStrings.detailQuitHint,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: context.palette.onSurfaceMuted,
-            ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: context.palette.onSurfaceMuted),
           ),
         ],
       );
@@ -481,6 +704,7 @@ class DetailAction extends StatelessWidget {
     return switch (habit.tracking) {
       TrackingType.tick => AppButton(
         label: entry.isSatisfied ? AppStrings.statusDone : AppStrings.permitted,
+        tone: AppButtonTone.success,
         icon: AppIcons.check,
         isBusy: isBusy,
         onPressed: () => controller.toggleTick(entry),
@@ -601,10 +825,7 @@ class CountControl extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Text(
-                  '$count',
-                  style: text.displayMedium,
-                ),
+                Text('$count', style: text.displayMedium),
                 const SizedBox(height: AppSpacing.xxs),
                 Text(
                   goal == null
@@ -674,13 +895,57 @@ class DangerZone extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final HabitRepository repository = ref.read(habitRepositoryProvider);
+    final AppPalette palette = context.palette;
+    final TextTheme text = Theme.of(context).textTheme;
+
+    Widget pill({
+      required IconData icon,
+      required String label,
+      required Color background,
+      required Color foreground,
+      required VoidCallback onTap,
+    }) => Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          height: 52,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: AppRadii.pillAll,
+            border: Border.all(color: palette.border, width: AppSizes.hairline),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(icon, size: 18, color: foreground),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                label,
+                style: text.bodyLarge?.copyWith(
+                  color: foreground,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
 
     return Row(
       children: <Widget>[
         Expanded(
-          child: AppButton(
+          child: pill(
+            icon: AppIcons.archive,
             label: AppStrings.detailArchive,
-            onPressed: () async {
+            background: palette.surface,
+            foreground: palette.onSurface,
+            onTap: () async {
               await repository.setArchived(habitId, archived: true);
               if (context.mounted) {
                 Navigator.of(context).pop();
@@ -690,9 +955,12 @@ class DangerZone extends ConsumerWidget {
         ),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
-          child: AppButton(
+          child: pill(
+            icon: AppIcons.delete,
             label: AppStrings.detailDelete,
-            onPressed: () async {
+            background: palette.danger.withValues(alpha: 0.14),
+            foreground: palette.danger,
+            onTap: () async {
               final bool confirmed = await showAppConfirmDialog(
                 context: context,
                 title: AppStrings.deleteTitle,
