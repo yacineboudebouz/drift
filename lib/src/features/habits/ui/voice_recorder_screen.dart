@@ -41,29 +41,43 @@ class _VoiceRecorderScreenState extends ConsumerState<VoiceRecorderScreen> {
   @override
   void initState() {
     super.initState();
-    // Start immediately: arriving at a recording screen and finding an extra tap between
-    // you and speaking is a wasted screen.
+    // Start immediately: arriving at a recording screen and finding an extra tap between you
+    // and speaking is a wasted screen.
     WidgetsBinding.instance.addPostFrameCallback((_) => _start());
     _tick();
   }
+
+  /// Captured once. Reading `.notifier` inside a callback is fine, but holding the reference
+  /// means the timer loop never touches `ref` after an await.
+  VoiceNoteController get _controller =>
+      ref.read(voiceNoteControllerProvider.notifier);
 
   void _tick() {
     Future<void>.delayed(const Duration(milliseconds: 250), () {
       if (!mounted) {
         return;
       }
-      final VoiceNotePhase phase = ref.read(voiceNoteControllerProvider);
-      if (phase == VoiceNotePhase.recording) {
+      if (_phase == VoiceNotePhase.recording) {
         setState(() => _elapsed += const Duration(milliseconds: 250));
         _tick();
       }
     });
   }
 
+  /// The watched phase. Watching (not just reading) is what keeps the controller — and its
+  /// native recorder — alive for as long as this screen is on screen.
+  VoiceNotePhase _phase = VoiceNotePhase.idle;
+
   Future<void> _start() async {
-    final bool started = await ref
-        .read(voiceNoteControllerProvider.notifier)
-        .startRecording();
+    final VoiceNoteController controller = _controller;
+    // Subscribe before starting, so the first levels are not lost.
+    controller.levelStream.listen((double level) {
+      if (mounted) {
+        setState(() => _level = level);
+      }
+    });
+
+    final bool started = await controller.startRecording();
     if (!mounted) {
       return;
     }
@@ -73,15 +87,7 @@ class _VoiceRecorderScreenState extends ConsumerState<VoiceRecorderScreen> {
         const SnackBar(content: Text(AppStrings.voiceUnavailable)),
       );
       Navigator.of(context).pop();
-      return;
     }
-    ref.read(voiceNoteControllerProvider.notifier).levelStream.listen((
-      double level,
-    ) {
-      if (mounted) {
-        setState(() => _level = level);
-      }
-    });
   }
 
   Future<void> _finish() async {
@@ -89,9 +95,10 @@ class _VoiceRecorderScreenState extends ConsumerState<VoiceRecorderScreen> {
       return;
     }
     setState(() => _isSaving = true);
-    final bool saved = await ref
-        .read(voiceNoteControllerProvider.notifier)
-        .stopRecordingAndSave(habitId: widget.habitId, day: widget.day);
+    final bool saved = await _controller.stopRecordingAndSave(
+      habitId: widget.habitId,
+      day: widget.day,
+    );
     if (!mounted) {
       return;
     }
@@ -99,7 +106,7 @@ class _VoiceRecorderScreenState extends ConsumerState<VoiceRecorderScreen> {
   }
 
   Future<void> _discard() async {
-    await ref.read(voiceNoteControllerProvider.notifier).cancelRecording();
+    await _controller.cancelRecording();
     if (mounted) {
       Navigator.of(context).pop(false);
     }
@@ -110,6 +117,8 @@ class _VoiceRecorderScreenState extends ConsumerState<VoiceRecorderScreen> {
     final AppPalette palette = context.palette;
     final TextTheme text = Theme.of(context).textTheme;
     final Color accent = context.habitRampFor(widget.hue).accent;
+    // WATCH, not read: this is what keeps the provider — and the recorder — alive.
+    _phase = ref.watch(voiceNoteControllerProvider);
 
     return Scaffold(
       backgroundColor: palette.background,
