@@ -544,8 +544,13 @@ class ShareCardHabitRow extends StatelessWidget {
 
   Color _colourFor(ShareCardRow row, HabitColorRamp ramp, int index) {
     final double intensity = row.intensities[index];
+    if (intensity == ShareCardRow.notStarted) {
+      // The habit did not exist yet: nothing to show, not a miss.
+      return const Color(0x00000000);
+    }
     if (intensity <= 0) {
-      // The reference leaves a missed day as a hollow outline rather than a filled block.
+      // The reference leaves a missed day as a faint block rather than nothing, so a row of
+      // days is legible even when the habit was missed.
       return ramp.accent.withValues(alpha: 0.12);
     }
     final int step = (intensity * ramp.length).ceil().clamp(1, ramp.length) - 1;
@@ -1161,6 +1166,10 @@ class YearGrid extends StatelessWidget {
       return const Color(0x00000000);
     }
     final double intensity = intensities[index];
+    if (intensity == ShareCardRow.notStarted) {
+      // Before the habit started: blank.
+      return const Color(0x00000000);
+    }
     if (intensity <= 0) {
       return empty;
     }

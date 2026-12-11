@@ -179,8 +179,8 @@ void main() {
         logs: <String, Map<Day, DayLog>>{},
         habit: aHabit(startDay: const Day(2026, 12, 1)),
       );
-      // January had nothing required, so it is empty rather than scored.
-      expect(card.rows.single.intensities.first, 0);
+      // Blank, not a miss: the habit did not exist in January.
+      expect(card.rows.single.intensities.first, ShareCardRow.notStarted);
     });
 
     test('a year of habits is capped like a month', () {
@@ -212,6 +212,63 @@ void main() {
       );
       expect(card.rows.single.streak, 11);
       expect(card.rows.single.iconIndex, 0);
+    });
+  });
+
+  group('days before the habit existed', () {
+    test('a quit habit started last week does not paint the whole year', () {
+      // The reported bug: a quit habit's every day is clean by default, so without a
+      // start-day check the year card filled in completely.
+      final ShareCardData card = ShareCardRules.build(
+        habits: <Habit>[
+          aHabit(type: HabitType.quit, startDay: const Day(2026, 12, 5)),
+        ],
+        logsByHabit: const <String, Map<Day, DayLog>>{},
+        month: november,
+        period: ShareCardPeriod.year,
+      );
+      final List<double> cells = card.rows.single.intensities;
+      // 1 January is index 0; the habit started on day 339 (5 December).
+      expect(cells.first, ShareCardRow.notStarted);
+      expect(cells[100], ShareCardRow.notStarted);
+      expect(cells[340], 1);
+      expect(cells.last, 1);
+    });
+
+    test('a month card blanks the days before it started too', () {
+      final ShareCardData card = ShareCardRules.build(
+        habits: <Habit>[
+          aHabit(type: HabitType.quit, startDay: const Day(2026, 11, 20)),
+        ],
+        logsByHabit: const <String, Map<Day, DayLog>>{},
+        month: november,
+      );
+      final List<double> cells = card.rows.single.intensities;
+      expect(cells.first, ShareCardRow.notStarted);
+      expect(cells[18], ShareCardRow.notStarted);
+      expect(cells[19], 1);
+    });
+
+    test('a build habit blanks them as well', () {
+      final ShareCardData card = ShareCardRules.build(
+        habits: <Habit>[aHabit(startDay: const Day(2026, 11, 25))],
+        logsByHabit: const <String, Map<Day, DayLog>>{},
+        month: november,
+      );
+      expect(card.rows.single.intensities.first, ShareCardRow.notStarted);
+      expect(card.rows.single.intensities.last, 0);
+    });
+
+    test('a card of nothing but not-started days has no activity', () {
+      final ShareCardData card = ShareCardRules.build(
+        habits: <Habit>[
+          aHabit(type: HabitType.quit, startDay: const Day(2027, 6, 1)),
+        ],
+        logsByHabit: const <String, Map<Day, DayLog>>{},
+        month: november,
+        period: ShareCardPeriod.year,
+      );
+      expect(card.hasActivity, isFalse);
     });
   });
 

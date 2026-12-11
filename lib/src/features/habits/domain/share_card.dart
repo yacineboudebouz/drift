@@ -28,8 +28,16 @@ final class ShareCardRow {
   final int streak;
 
   /// One entry per day. Month mode: the days of that month, index 0 = the 1st. Year mode:
-  /// every day of the year, index 0 = 1 January. Zero means nothing recorded.
+  /// every day of the year, index 0 = 1 January.
+  ///
+  /// `0` means the day happened and nothing was recorded; [notStarted] means the habit did
+  /// not exist yet, and the cell is left blank rather than drawn as a miss. A quit habit is
+  /// the reason this matters: its every day is clean by default, so without this a habit
+  /// started last week would paint the whole year as a success.
   final List<double> intensities;
+
+  /// A day before the habit started. Not a score — an absence.
+  static const double notStarted = -1;
 
   final bool isQuit;
 
@@ -75,8 +83,9 @@ final class ShareCardData {
 
   /// Whether anything in the period has something in it — the difference between a card
   /// worth sharing and a blank grid.
-  bool get hasActivity =>
-      rows.any((ShareCardRow row) => row.intensities.any((double i) => i > 0));
+  bool get hasActivity => rows.any(
+    (ShareCardRow row) => row.intensities.any((double i) => i > 0),
+  );
 }
 
 /// Builds share cards.
@@ -125,6 +134,9 @@ abstract final class ShareCardRules {
           startWeekdayOffset: first.weekday,
           intensities: List<double>.generate(daysInMonth, (int index) {
             final Day day = Day(month.year, month.month, index + 1);
+            if (day.isBefore(habit.startDay)) {
+              return ShareCardRow.notStarted;
+            }
             return _intensity(habit, history[day]);
           }, growable: false),
         ),
@@ -173,9 +185,12 @@ abstract final class ShareCardRules {
           startWeekdayOffset: start.weekday,
           intensities: List<double>.generate(daysInYear, (int index) {
             final Day day = start.addDays(index);
-            return habit.isQuit
-                ? ((history[day]?.isSlip ?? false) ? 0 : 1)
-                : _intensity(habit, history[day]);
+            // The fix for "a quit habit paints the whole year as clean": days before it
+            // existed are blank, not successes.
+            if (day.isBefore(habit.startDay)) {
+              return ShareCardRow.notStarted;
+            }
+            return _intensity(habit, history[day]);
           }, growable: false),
         ),
       );

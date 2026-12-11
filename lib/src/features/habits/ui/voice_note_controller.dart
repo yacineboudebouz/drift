@@ -21,7 +21,12 @@ enum VoiceNotePhase { idle, recording }
 /// Nothing is recorded automatically. Microphone access is asked for at the moment of
 /// recording, because a permission prompt at launch is a permission prompt nobody
 /// understands.
-@riverpod
+/// **Keep-alive, and that is the fix for a real bug.** This controller owns a native
+/// `AudioRecorder` and a live amplitude subscription. The recorder screen only calls
+/// `ref.read`, which does not keep a provider alive — so with auto-dispose the controller was
+/// torn down the instant the read returned, disposing the recorder mid-recording. Anything
+/// holding a platform resource has to outlive the widget that asked for it.
+@Riverpod(keepAlive: true)
 class VoiceNoteController extends _$VoiceNoteController {
   AudioRecorder? _recorder;
   StreamSubscription<Amplitude>? _amplitudeSubscription;
