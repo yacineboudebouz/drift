@@ -345,7 +345,8 @@ class ShareProgressCard extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 14),
                   child: YearHabitBlock(
                     row: row,
-                    year: card.year,
+                    windowStart: card.windowStart,
+                    windowEnd: card.windowEnd,
                     ink: ink,
                     muted: muted,
                   ),
@@ -1034,13 +1035,15 @@ class YearHabitBlock extends StatelessWidget {
   const YearHabitBlock({
     super.key,
     required this.row,
-    required this.year,
+    required this.windowStart,
+    required this.windowEnd,
     required this.ink,
     required this.muted,
   });
 
   final ShareCardRow row;
-  final int year;
+  final Day windowStart;
+  final Day windowEnd;
   final Color ink;
   final Color muted;
 
@@ -1077,12 +1080,12 @@ class YearHabitBlock extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 3),
-        MonthAxis(year: year, muted: muted),
-        const SizedBox(height: 1),
         YearGrid(
           intensities: row.intensities,
-          yearStart: Day(year, 1, 1),
+          windowStart: windowStart,
+          windowEnd: windowEnd,
           ramp: ramp,
+          muted: muted,
         ),
       ],
     );
@@ -1115,74 +1118,121 @@ class MonthAxis extends StatelessWidget {
   }
 }
 
-/// A year as weeks down the columns and weekdays across the rows.
+/// A trailing year, as weeks down the columns and weekdays across the rows.
 ///
-/// Aligned the way a GitHub graph is: the first column is the week containing 1 January, so
-/// each day sits in the row of its own weekday. **Only checked days are filled** — every other
-/// day is a bare cell, which is what makes the sparse months read as sparse instead of as a
-/// solid block of "did nothing".
+/// The GitHub profile shape: the window ends **today**, so there is no cell for a day that has
+/// not happened. Month labels sit above the column where each month begins — the way GitHub does
+/// it — so a window that starts mid-December still labels itself honestly.
 class YearGrid extends StatelessWidget {
   const YearGrid({
     super.key,
     required this.intensities,
-    required this.yearStart,
+    required this.windowStart,
+    required this.windowEnd,
     required this.ramp,
+    required this.muted,
   });
 
-  /// One entry per day of the year, index 0 = 1 January.
+  /// One entry per day of the window, index 0 = [windowStart].
   final List<double> intensities;
 
-  final Day yearStart;
+  final Day windowStart;
+  final Day windowEnd;
   final HabitColorRamp ramp;
+  final Color muted;
 
   @override
   Widget build(BuildContext context) {
-    final Day firstColumn = yearStart.startOfWeek(kDefaultWeekStartDay);
-    final Day lastDay = Day(yearStart.year, 12, 31);
-    final int columns = ((lastDay.daysSince(firstColumn)) ~/ 7) + 1;
+    final Day firstColumn = windowStart.startOfWeek(kDefaultWeekStartDay);
+    final int columns =
+        ((windowEnd.daysSince(firstColumn)) ~/ 7) + 1;
 
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        for (int column = 0; column < columns; column++)
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(right: 1.5),
-              child: Column(
+        // Month labels sit over the column where each month begins. They are positioned rather
+        // than laid out in equal columns: a column is ~15px wide, and "Jan" does not fit, so an
+        // equal-columns row clipped every label to its first letter.
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final double columnWidth = constraints.maxWidth / columns;
+            return SizedBox(
+              height: 8,
+              child: Stack(
+                clipBehavior: Clip.none,
                 children: <Widget>[
-                  for (int rowIndex = 0; rowIndex < 7; rowIndex++)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 1.5),
-                      child: AspectRatio(
-                        aspectRatio: 1,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: _colourAt(firstColumn.addDays(column * 7 + rowIndex)),
-                            borderRadius: BorderRadius.circular(1),
-                          ),
+                  for (int column = 0; column < columns; column++)
+                    if (_monthLabelAt(firstColumn, column) != null)
+                      Positioned(
+                        left: column * columnWidth,
+                        top: 0,
+                        child: Text(
+                          _monthLabelAt(firstColumn, column)!,
+                          style: TextStyle(color: muted, fontSize: 5.5),
                         ),
                       ),
-                    ),
                 ],
               ),
-            ),
-          ),
+            );
+          },
+        ),
+        const SizedBox(height: 1),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            for (int column = 0; column < columns; column++)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 1.5),
+                  child: Column(
+                    children: <Widget>[
+                      for (int rowIndex = 0; rowIndex < 7; rowIndex++)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 1.5),
+                          child: AspectRatio(
+                            aspectRatio: 1,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: _colourAt(
+                                  firstColumn.addDays(column * 7 + rowIndex),
+                                ),
+                                borderRadius: BorderRadius.circular(1),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
       ],
     );
   }
 
+  /// The month name if [column] contains the 1st of a month inside the window, else null.
+  String? _monthLabelAt(Day firstColumn, int column) {
+    for (int rowIndex = 0; rowIndex < 7; rowIndex++) {
+      final Day day = firstColumn.addDays(column * 7 + rowIndex);
+      if (day.day == 1 && !day.isBefore(windowStart) && !day.isAfter(windowEnd)) {
+        return AppDates.monthShort(day);
+      }
+    }
+    return null;
+  }
+
   /// Three weights, so a whole year always has shape.
   ///
-  /// * before the habit existed — barely there, but present, or the year reads as three
-  ///   months long;
+  /// * outside the window — not drawn at all;
+  /// * before the habit existed — barely there, or the year reads as three months long;
   /// * not done — a definite tint;
   /// * done — the habit's colour.
   Color _colourAt(Day day) {
-    // The year's edges: days in the padding columns belong to another year and are not drawn.
-    if (day.year != yearStart.year) {
+    if (day.isBefore(windowStart) || day.isAfter(windowEnd)) {
       return const Color(0x00000000);
     }
-    final int index = day.daysSince(yearStart);
+    final int index = day.daysSince(windowStart);
     if (index < 0 || index >= intensities.length) {
       return const Color(0x00000000);
     }

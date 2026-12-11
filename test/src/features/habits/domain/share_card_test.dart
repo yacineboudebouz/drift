@@ -143,35 +143,67 @@ void main() {
       period: ShareCardPeriod.year,
     );
 
-    test('is one grid per habit, each covering every day of the year', () {
-      final ShareCardData card = year(logs: const <String, Map<Day, DayLog>>{});
+    test('is one grid per habit, covering a year ending today', () {
+      final ShareCardData card = ShareCardRules.build(
+        habits: <Habit>[aHabit(startDay: const Day(2026, 1, 1))],
+        logsByHabit: const <String, Map<Day, DayLog>>{},
+        month: november,
+        period: ShareCardPeriod.year,
+        today: const Day(2026, 12, 11),
+      );
       expect(card.isYear, isTrue);
-      // The reference draws a separate contribution graph per habit.
       expect(card.rows, hasLength(1));
-      // 2026 is not a leap year.
       expect(card.rows.single.intensities, hasLength(365));
-      expect(card.periodStart, const Day(2026, 1, 1));
+      // Today is the last day; the window starts 364 days before it.
+      expect(card.windowEnd, const Day(2026, 12, 11));
+      expect(card.windowStart, const Day(2025, 12, 12));
+      expect(card.windowDays, 365);
     });
 
-    test('a leap year has 366 cells', () {
+    test('no cell exists for a day that has not happened', () {
+      // The reported bug: a quit habit filled the rest of the month before it arrived.
+      final ShareCardData card = ShareCardRules.build(
+        habits: <Habit>[
+          aHabit(type: HabitType.quit, startDay: const Day(2026, 1, 1)),
+        ],
+        logsByHabit: const <String, Map<Day, DayLog>>{},
+        month: november,
+        period: ShareCardPeriod.year,
+        today: const Day(2026, 12, 11),
+      );
+      expect(card.windowEnd, const Day(2026, 12, 11));
+      // 365 entries, and the last one is today — nothing beyond it exists to be filled.
+      expect(card.rows.single.intensities, hasLength(365));
+      expect(card.rows.single.intensities.last, 1);
+    });
+
+    test('the window is always 365 days', () {
       final ShareCardData card = ShareCardRules.build(
         habits: <Habit>[aHabit(startDay: const Day(2024, 1, 1))],
         logsByHabit: const <String, Map<Day, DayLog>>{},
         month: const Day(2024, 6, 1),
         period: ShareCardPeriod.year,
+        today: const Day(2024, 3, 1),
       );
-      expect(card.rows.single.intensities, hasLength(366));
+      expect(card.rows.single.intensities, hasLength(365));
+      expect(card.windowEnd, const Day(2024, 3, 1));
     });
 
     test('a day is full when every habit due that day was done', () {
-      final ShareCardData card = year(
-        logs: <String, Map<Day, DayLog>>{
+      final ShareCardData card = ShareCardRules.build(
+        habits: <Habit>[aHabit(startDay: const Day(2026, 1, 1))],
+        logsByHabit: <String, Map<Day, DayLog>>{
           'h1': everyDay(const Day(2026, 3, 1), const Day(2026, 3, 31), ticked),
         },
+        month: november,
+        period: ShareCardPeriod.year,
+        today: const Day(2026, 12, 11),
       );
-      // Index 0 is 1 January, so 15 March is index 73.
-      expect(card.rows.single.intensities.first, 0);
-      expect(card.rows.single.intensities[73], 1);
+      // The window starts 12 December 2025, so 15 March 2026 is index 93.
+      final int index = const Day(2026, 3, 15).daysSince(card.windowStart);
+      expect(card.rows.single.intensities[index], 1);
+      // The window opens before the habit existed, so the first cell is blank, not a miss.
+      expect(card.rows.single.intensities.first, ShareCardRow.notStarted);
     });
 
     test('days before a habit existed contribute nothing', () {
@@ -217,8 +249,8 @@ void main() {
 
   group('days before the habit existed', () {
     test('a quit habit started last week does not paint the whole year', () {
-      // The reported bug: a quit habit's every day is clean by default, so without a
-      // start-day check the year card filled in completely.
+      // A quit habit's every day is clean by default, so without a start-day check the year
+      // card filled in completely.
       final ShareCardData card = ShareCardRules.build(
         habits: <Habit>[
           aHabit(type: HabitType.quit, startDay: const Day(2026, 12, 5)),
@@ -226,12 +258,14 @@ void main() {
         logsByHabit: const <String, Map<Day, DayLog>>{},
         month: november,
         period: ShareCardPeriod.year,
+        today: const Day(2026, 12, 10),
       );
       final List<double> cells = card.rows.single.intensities;
-      // 1 January is index 0; the habit started on day 339 (5 December).
       expect(cells.first, ShareCardRow.notStarted);
       expect(cells[100], ShareCardRow.notStarted);
-      expect(cells[340], 1);
+      // From the habit's start day onward it is clean, and today is the last cell.
+      final int started = const Day(2026, 12, 5).daysSince(card.windowStart);
+      expect(cells[started], 1);
       expect(cells.last, 1);
     });
 
@@ -273,7 +307,7 @@ void main() {
   });
 
   group('a year of cells for the card', () {
-    test('covers the whole year so empty months stay visible', () {
+    test('a full window is always present, so empty months stay visible', () {
       final ShareCardData card = ShareCardRules.build(
         habits: <Habit>[aHabit(startDay: const Day(2026, 12, 1))],
         logsByHabit: <String, Map<Day, DayLog>>{
@@ -283,25 +317,13 @@ void main() {
         period: ShareCardPeriod.year,
         today: const Day(2026, 12, 10),
       );
-      // 365 cells regardless of when the habit started, so January is visible and blank.
       expect(card.rows.single.intensities, hasLength(365));
       expect(card.rows.single.intensities.first, ShareCardRow.notStarted);
-      // Index 0 is 1 January, so 3 December (day 337 of the year) is index 336.
-      expect(card.rows.single.intensities[336], 1);
-    });
-
-    test('an unchecked day inside the habit is a zero, not blank', () {
-      final ShareCardData card = ShareCardRules.build(
-        habits: <Habit>[aHabit(startDay: const Day(2026, 12, 1))],
-        logsByHabit: <String, Map<Day, DayLog>>{
-          'h1': logsOf(<Day, DayLog>{const Day(2026, 12, 3): ticked}),
-        },
-        month: november,
-        period: ShareCardPeriod.year,
-        today: const Day(2026, 12, 10),
-      );
-      // 2 December is index 335: nothing recorded that day, so it is a miss, drawn bare.
-      expect(card.rows.single.intensities[335], 0);
+      // Indexed from the window start, so this cannot drift with the calendar.
+      final int done = const Day(2026, 12, 3).daysSince(card.windowStart);
+      expect(card.rows.single.intensities[done], 1);
+      final int missed = const Day(2026, 12, 2).daysSince(card.windowStart);
+      expect(card.rows.single.intensities[missed], 0);
     });
   });
 

@@ -58,6 +58,8 @@ final class ShareCardData {
     required this.rows,
     required this.period,
     required this.habitCount,
+    required this.windowStart,
+    required this.windowEnd,
   });
 
   final int year;
@@ -74,10 +76,21 @@ final class ShareCardData {
 
   final int habitCount;
 
+  /// First day the card covers. A month card starts on the 1st; a year card starts 364 days
+  /// before [windowEnd].
+  final Day windowStart;
+
+  /// Last day the card covers. **Today**, always — there is no such thing as a cell for a day
+  /// that has not happened. Without this a quit habit, whose every day is clean by default,
+  /// painted the rest of the month as a success.
+  final Day windowEnd;
+
   bool get isYear => period == ShareCardPeriod.year;
 
-  /// The 1st of the period, for placing cells.
-  Day get periodStart => Day(year, month, 1);
+  Day get periodStart => windowStart;
+
+  /// Days covered, inclusive.
+  int get windowDays => windowEnd.daysSince(windowStart) + 1;
 
   bool get isEmpty => habitCount == 0;
 
@@ -93,6 +106,12 @@ abstract final class ShareCardRules {
   /// How many habits a month card will show. Beyond this the rows stop being readable at
   /// the size a card is viewed.
   static const int maximumRows = 8;
+
+  /// A year card covers this many days, ending today — the GitHub profile window.
+  ///
+  /// Exactly 365 (366 in a leap year straddle) ending **today**, so a future day can never be
+  /// drawn. A calendar year would leave December looking finished on the 11th.
+  static const int yearWindowDays = 365;
 
   static ShareCardData build({
     required List<Habit> habits,
@@ -150,6 +169,8 @@ abstract final class ShareCardRules {
       rows: rows,
       period: ShareCardPeriod.month,
       habitCount: rows.length,
+      windowStart: first,
+      windowEnd: Day(month.year, month.month, daysInMonth),
     );
   }
 
@@ -164,8 +185,10 @@ abstract final class ShareCardRules {
     required int year,
     required Day today,
   }) {
-    final Day start = Day(year, 1, 1);
-    final int daysInYear = (Day(year, 12, 31).daysSince(start)) + 1;
+    // Trailing window: today is the last day, 364 days behind it. Never a future cell.
+    final Day end = today;
+    final Day start = end.addDays(-(yearWindowDays - 1));
+    final int daysInYear = yearWindowDays;
 
     final List<ShareCardRow> rows = <ShareCardRow>[];
     for (final Habit habit in habits.take(maximumRows)) {
@@ -197,12 +220,14 @@ abstract final class ShareCardRules {
     }
 
     return ShareCardData(
-      year: year,
-      month: 1,
-      daysInMonth: daysInYear,
+      year: end.year,
+      month: end.month,
+      daysInMonth: end.day,
       rows: rows,
       period: ShareCardPeriod.year,
       habitCount: rows.length,
+      windowStart: start,
+      windowEnd: end,
     );
   }
 

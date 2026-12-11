@@ -300,18 +300,17 @@ class HabitHeatStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color accent = context.habitRampFor(entry.habit.hue).accent;
 
+    // A trailing window ending today — the GitHub profile shape. Never a future cell: a quit
+    // habit's every day is clean by default, so a calendar year painted the rest of December as
+    // a success before it happened.
     final Day end = entry.historyEnd;
-    final Day yearStart = Day(end.year, 1, 1);
-    final Day yearEnd = Day(end.year, 12, 31);
-    // Anchor on the last day of the year, so the first column is the week containing
-    // 1 January and every day sits under its own weekday.
-    final int weeks = ((yearEnd.daysSince(yearStart.startOfWeek(kDefaultWeekStartDay)) ~/ 7) +
-        1);
+    final Day windowStart = end.addDays(-(ShareCardRules.yearWindowDays - 1));
+    final int weeks = ((end.daysSince(windowStart.startOfWeek(kDefaultWeekStartDay)) ~/ 7) + 1);
 
     final HeatGrid? grid = HeatGrid.build(
       habit: entry.habit,
       history: entry.history,
-      end: yearEnd,
+      end: end,
       weeks: weeks,
     );
     if (grid == null) {
