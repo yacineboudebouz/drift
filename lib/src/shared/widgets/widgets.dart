@@ -4,6 +4,7 @@
 /// a feature, and every visual value it draws comes from the design system.
 library;
 
+export 'app_circle_action.dart';
 export 'app_confirm_dialog.dart';
 export 'app_day_cell.dart';
 export 'app_dialog.dart';

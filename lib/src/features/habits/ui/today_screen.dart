@@ -12,6 +12,7 @@ import 'completion_controller.dart';
 import '../data/habit_repository_providers.dart';
 import 'day_agenda_provider.dart';
 import 'settings_screen.dart';
+import 'share_card_screen.dart';
 import 'habit_detail_screen.dart';
 import 'habit_editor_holder.dart';
 import 'habit_editor_screen.dart';
@@ -67,7 +68,16 @@ class TodayScreen extends ConsumerWidget {
               const SizedBox(height: AppSpacing.sm),
               TodayHeader(
                 title: AppDates.dayHeader(holder.selectedDay, today),
-                score: agenda.value?.overallScore,
+                onSettings: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const SettingsScreen(),
+                  ),
+                ),
+                onShare: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ShareCardScreen(),
+                  ),
+                ),
               ),
               const SizedBox(height: AppSpacing.lg),
               WeekStrip(
@@ -83,11 +93,7 @@ class TodayScreen extends ConsumerWidget {
                 filter: holder.filter,
                 totalCount: agenda.value?.entries.length ?? 0,
                 dueCount: dueCount,
-                onSettings: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const SettingsScreen(),
-                  ),
-                ),
+                score: agenda.value?.overallScore,
                 onFilter: (HabitFilter filter) =>
                     ref.read(todayHolderProvider.notifier).setFilter(filter),
               ),
@@ -209,19 +215,30 @@ class TodayScreen extends ConsumerWidget {
 }
 
 /// Date and score. The two things that are true regardless of what is below.
+/// The date, and the way into settings.
+///
+/// Settings used to be a sliders icon at the end of the *filter* row, wedged between the All/Due
+/// control and the edge of the screen — a destructive-looking control in a row of filters. It is
+/// a top-right gear now, which is where every app puts it and where the reference puts it.
+///
+/// The score moved down beside the filter, so the first line belongs to the date alone.
 class TodayHeader extends StatelessWidget {
-  const TodayHeader({super.key, required this.title, required this.score});
+  const TodayHeader({
+    super.key,
+    required this.title,
+    required this.onSettings,
+    this.onShare,
+  });
 
   final String title;
-  final int? score;
+  final VoidCallback onSettings;
+  final VoidCallback? onShare;
 
   @override
   Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
     final TextTheme text = Theme.of(context).textTheme;
 
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Expanded(
           child: Text(
@@ -231,49 +248,18 @@ class TodayHeader extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        const SizedBox(width: AppSpacing.md),
-        Semantics(
-          button: true,
-          label: AppStrings.scoreTitle,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => showAppInfoDialog(
-              context: context,
-              title: AppStrings.scoreTitle,
-              paragraphs: AppStrings.scoreParagraphs,
-              footnote: AppStrings.scoreFootnote,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      AppStrings.habitScore,
-                      style: text.labelSmall?.copyWith(
-                        color: palette.onSurfaceMuted,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.xxs),
-                    Icon(
-                      AppIcons.info,
-                      size: 12,
-                      color: palette.onSurfaceMuted,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xxs),
-                AppNumeral(
-                  value: score == null
-                      ? AppStrings.noValue
-                      : AppDates.percent(score!),
-                  scale: AppNumeralScale.lg,
-                ),
-              ],
-            ),
+        if (onShare != null) ...<Widget>[
+          AppCircleAction(
+            icon: AppIcons.share,
+            label: AppStrings.shareCard,
+            onPressed: onShare,
           ),
+          const SizedBox(width: AppSpacing.sm),
+        ],
+        AppCircleAction(
+          icon: AppIcons.settings,
+          label: AppStrings.settings,
+          onPressed: onSettings,
         ),
       ],
     );
@@ -287,18 +273,18 @@ class TodayFilterRow extends StatelessWidget {
     required this.filter,
     required this.totalCount,
     required this.dueCount,
+    required this.score,
     required this.onFilter,
-    required this.onSettings,
   });
 
   final HabitFilter filter;
   final int totalCount;
   final int dueCount;
 
-  /// Zero hides the archive entry: a door to an empty room is clutter.
+  /// Shown on the right, under its own label.
+  final int? score;
 
   final ValueChanged<HabitFilter> onFilter;
-  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -318,12 +304,80 @@ class TodayFilterRow extends StatelessWidget {
           onTap: () => onFilter(HabitFilter.due),
         ),
         const Spacer(),
-        AppIconAction(
-          icon: AppIcons.settings,
-          label: AppStrings.settings,
-          onPressed: onSettings,
+        // The score, under its own label — the arrangement that lets filter and score share a
+        // line without a divider.
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(
+              AppStrings.habitScore,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: context.palette.onSurfaceMuted,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xxs),
+            ScorePill(
+              score: score,
+              onTap: () => showAppInfoDialog(
+                context: context,
+                title: AppStrings.scoreTitle,
+                paragraphs: AppStrings.scoreParagraphs,
+                footnote: AppStrings.scoreFootnote,
+              ),
+            ),
+          ],
         ),
       ],
+    );
+  }
+}
+
+/// The score, in a pill with a gauge — one figure, framed.
+class ScorePill extends StatelessWidget {
+  const ScorePill({super.key, required this.score, required this.onTap});
+
+  final int? score;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme text = Theme.of(context).textTheme;
+
+    return Semantics(
+      button: true,
+      label: AppStrings.scoreTitle,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.xs,
+          ),
+          decoration: BoxDecoration(
+            color: palette.surfaceSunken,
+            borderRadius: AppRadii.mdAll,
+            border: Border.all(color: palette.border, width: AppSizes.hairline),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                AppIcons.gauge,
+                size: AppSizes.iconMd,
+                color: palette.onSurfaceMuted,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                score == null ? AppStrings.noValue : AppDates.percent(score!),
+                style: text.titleLarge?.copyWith(fontSize: 18),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -15,6 +15,9 @@ abstract final class AppIcons {
   /// Create.
   static const IconData add = Icons.add;
 
+  /// Sharing a progress card.
+  static const IconData share = Icons.ios_share_rounded;
+
   /// A disclosure chevron — the row goes somewhere.
   static const IconData chevron = Icons.chevron_right_rounded;
 
@@ -66,6 +69,9 @@ abstract final class AppIcons {
 
   /// Pausing playback.
   static const IconData pause = Icons.pause_rounded;
+
+  /// The habit score figure.
+  static const IconData gauge = Icons.speed_rounded;
 
   /// A hint that something can be explained.
   static const IconData info = Icons.info_outline_rounded;
