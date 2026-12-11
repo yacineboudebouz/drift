@@ -343,7 +343,12 @@ class ShareProgressCard extends StatelessWidget {
               for (final ShareCardRow row in card.rows)
                 Padding(
                   padding: const EdgeInsets.only(top: 14),
-                  child: YearHabitBlock(row: row, ink: ink, muted: muted),
+                  child: YearHabitBlock(
+                    row: row,
+                    year: card.year,
+                    ink: ink,
+                    muted: muted,
+                  ),
                 )
             else ...<Widget>[
               const SizedBox(height: 12),
@@ -1029,11 +1034,13 @@ class YearHabitBlock extends StatelessWidget {
   const YearHabitBlock({
     super.key,
     required this.row,
+    required this.year,
     required this.ink,
     required this.muted,
   });
 
   final ShareCardRow row;
+  final int year;
   final Color ink;
   final Color muted;
 
@@ -1070,12 +1077,12 @@ class YearHabitBlock extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 3),
-        MonthAxis(muted: muted),
+        MonthAxis(year: year, muted: muted),
         const SizedBox(height: 1),
         YearGrid(
           intensities: row.intensities,
+          yearStart: Day(year, 1, 1),
           ramp: ramp,
-          ink: ink,
         ),
       ],
     );
@@ -1084,8 +1091,9 @@ class YearHabitBlock extends StatelessWidget {
 
 /// `Jan Feb … Dec` above the grid.
 class MonthAxis extends StatelessWidget {
-  const MonthAxis({super.key, required this.muted});
+  const MonthAxis({super.key, required this.year, required this.muted});
 
+  final int year;
   final Color muted;
 
   @override
@@ -1097,7 +1105,7 @@ class MonthAxis extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.only(left: 2),
               child: Text(
-                AppDates.monthShort(Day(2026, index, 1)),
+                AppDates.monthShort(Day(year, index, 1)),
                 style: TextStyle(color: muted, fontSize: 5.5),
               ),
             ),
@@ -1108,28 +1116,30 @@ class MonthAxis extends StatelessWidget {
 }
 
 /// A year as weeks down the columns and weekdays across the rows.
+///
+/// Aligned the way a GitHub graph is: the first column is the week containing 1 January, so
+/// each day sits in the row of its own weekday. **Only checked days are filled** — every other
+/// day is a bare cell, which is what makes the sparse months read as sparse instead of as a
+/// solid block of "did nothing".
 class YearGrid extends StatelessWidget {
   const YearGrid({
     super.key,
     required this.intensities,
+    required this.yearStart,
     required this.ramp,
-    required this.ink,
   });
 
   /// One entry per day of the year, index 0 = 1 January.
   final List<double> intensities;
-  final HabitColorRamp ramp;
 
-  /// The card's own ink, so empty cells stay visible on a light *or* dark card.
-  final Color ink;
+  final Day yearStart;
+  final HabitColorRamp ramp;
 
   @override
   Widget build(BuildContext context) {
-    // The 1st of January only decides which weekday slot the first column starts on, so
-    // the grid is aligned without needing the year itself.
-    final int daysInYear = intensities.length;
-    final int columns = ((daysInYear + 6) ~/ 7);
-    final Color empty = ink.withValues(alpha: 0.08);
+    final Day firstColumn = yearStart.startOfWeek(kDefaultWeekStartDay);
+    final Day lastDay = Day(yearStart.year, 12, 31);
+    final int columns = ((lastDay.daysSince(firstColumn)) ~/ 7) + 1;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1140,14 +1150,14 @@ class YearGrid extends StatelessWidget {
               padding: const EdgeInsets.only(right: 1.5),
               child: Column(
                 children: <Widget>[
-                  for (int row = 0; row < 7; row++)
+                  for (int rowIndex = 0; rowIndex < 7; rowIndex++)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 1.5),
                       child: AspectRatio(
                         aspectRatio: 1,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
-                            color: _colourAt(column * 7 + row, empty),
+                            color: _colourAt(firstColumn.addDays(column * 7 + rowIndex)),
                             borderRadius: BorderRadius.circular(1),
                           ),
                         ),
@@ -1161,19 +1171,27 @@ class YearGrid extends StatelessWidget {
     );
   }
 
-  Color _colourAt(int index, Color empty) {
-    if (index >= intensities.length) {
+  /// A cell is filled only when the day was done.
+  Color _colourAt(Day day) {
+    // The year's edges: days in the padding columns belong to another year and are not drawn.
+    if (day.year != yearStart.year) {
+      return const Color(0x00000000);
+    }
+    final int index = day.daysSince(yearStart);
+    if (index < 0 || index >= intensities.length) {
       return const Color(0x00000000);
     }
     final double intensity = intensities[index];
     if (intensity == ShareCardRow.notStarted) {
-      // Before the habit started: blank.
       return const Color(0x00000000);
     }
     if (intensity <= 0) {
-      return empty;
+      // Not checked: a bare cell of the habit's own colour at its faintest, so the grid still
+      // has a shape without claiming anything happened.
+      return ramp.accent.withValues(alpha: 0.10);
     }
     final int step = (intensity * ramp.length).ceil().clamp(1, ramp.length) - 1;
     return ramp.stepAt(step);
   }
 }
+

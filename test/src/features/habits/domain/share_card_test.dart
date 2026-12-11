@@ -272,6 +272,39 @@ void main() {
     });
   });
 
+  group('a year of cells for the card', () {
+    test('covers the whole year so empty months stay visible', () {
+      final ShareCardData card = ShareCardRules.build(
+        habits: <Habit>[aHabit(startDay: const Day(2026, 12, 1))],
+        logsByHabit: <String, Map<Day, DayLog>>{
+          'h1': logsOf(<Day, DayLog>{const Day(2026, 12, 3): ticked}),
+        },
+        month: november,
+        period: ShareCardPeriod.year,
+        today: const Day(2026, 12, 10),
+      );
+      // 365 cells regardless of when the habit started, so January is visible and blank.
+      expect(card.rows.single.intensities, hasLength(365));
+      expect(card.rows.single.intensities.first, ShareCardRow.notStarted);
+      // Index 0 is 1 January, so 3 December (day 337 of the year) is index 336.
+      expect(card.rows.single.intensities[336], 1);
+    });
+
+    test('an unchecked day inside the habit is a zero, not blank', () {
+      final ShareCardData card = ShareCardRules.build(
+        habits: <Habit>[aHabit(startDay: const Day(2026, 12, 1))],
+        logsByHabit: <String, Map<Day, DayLog>>{
+          'h1': logsOf(<Day, DayLog>{const Day(2026, 12, 3): ticked}),
+        },
+        month: november,
+        period: ShareCardPeriod.year,
+        today: const Day(2026, 12, 10),
+      );
+      // 2 December is index 335: nothing recorded that day, so it is a miss, drawn bare.
+      expect(card.rows.single.intensities[335], 0);
+    });
+  });
+
   group('month cells', () {
     test('a short month has as many squares as it has days', () {
       final ShareCardData february = ShareCardRules.build(

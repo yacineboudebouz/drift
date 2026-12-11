@@ -252,12 +252,19 @@ class HeatGridWidget extends StatelessWidget {
     required this.hue,
     this.cellSize = 9,
     this.gap = 3,
+    this.emptyColor,
   });
 
   final HeatGrid grid;
   final double hue;
   final double cellSize;
   final double gap;
+
+  /// Overrides the empty-cell colour.
+  ///
+  /// The home card passes a faint tint of the habit's own colour, which is what makes an empty
+  /// card read as colour-coded instead of being the same grey rectangle as every other.
+  final Color? emptyColor;
 
   @override
   Widget build(BuildContext context) {
@@ -280,7 +287,7 @@ class HeatGridWidget extends StatelessWidget {
           painter: HeatGridPainter(
             grid: grid,
             ramp: ramp.steps,
-            emptyColor: palette.surfaceSunken,
+            emptyColor: emptyColor ?? palette.surfaceSunken,
             slipColor: palette.danger.withValues(alpha: 0.55),
             futureColor: palette.surfaceSunken.withValues(alpha: 0.4),
             todayRingColor: palette.onSurfaceMuted,

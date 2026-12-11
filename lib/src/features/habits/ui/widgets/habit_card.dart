@@ -48,14 +48,6 @@ class HabitCard extends ConsumerWidget {
         .watch(completionControllerProvider(entry.habit.id))
         .isLoading;
 
-    final HeatGrid? grid = HeatGrid.build(
-      habit: entry.habit,
-      history: entry.history,
-      // To the horizon, not to the viewed day: browsing back must not blank out
-      // the days you actually did.
-      end: entry.historyEnd,
-    );
-
     return ClipRRect(
       borderRadius: AppRadii.lgAll,
       child: Stack(
@@ -142,9 +134,9 @@ class HabitCard extends ConsumerWidget {
                     ],
                   ),
                 ],
-                if (grid != null && !compact) ...<Widget>[
+                if (!compact) ...<Widget>[
                   const SizedBox(height: AppSpacing.md),
-                  HeatGridWidget(grid: grid, hue: entry.habit.hue),
+                  HabitHeatStrip(entry: entry),
                 ],
                 if (entry.quotaProgress != null) ...<Widget>[
                   const SizedBox(height: AppSpacing.sm),
@@ -276,6 +268,109 @@ class HabitAction extends StatelessWidget {
                     ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// The habit's whole year, scrollable.
+///
+/// The card is only as wide as the phone, so a year of weeks does not fit. Rather than trim it
+/// to what fits — which hides most of the history — the grid is the full year and the strip
+/// scrolls horizontally. It opens scrolled to the right, because today is what you came to see.
+class HabitHeatStrip extends StatefulWidget {
+  const HabitHeatStrip({super.key, required this.entry});
+
+  final HabitDayEntry entry;
+
+  @override
+  State<HabitHeatStrip> createState() => _HabitHeatStripState();
+}
+
+class _HabitHeatStripState extends State<HabitHeatStrip> {
+  static const double _cell = 19;
+  static const double _gap = 4;
+
+  /// Seven rows of cells.
+  static const double _rowHeight = _cell * 7 + _gap * 6;
+
+  late final ScrollController _scroll = ScrollController(
+    // A generous start offset; `_snapToEnd` corrects it once the extent is real.
+    initialScrollOffset: 4000,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _snapToEnd());
+  }
+
+  @override
+  void didUpdateWidget(HabitHeatStrip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A new day (or a new habit) can change the extent.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _snapToEnd());
+  }
+
+  void _snapToEnd() {
+    if (!mounted || !_scroll.hasClients) {
+      return;
+    }
+    final double target = _scroll.position.maxScrollExtent;
+    if ((_scroll.offset - target).abs() > 1) {
+      _scroll.jumpTo(target);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Weeks needed to cover [from] through [to], aligned to whole weeks.
+  static int weeksBetween(Day from, Day to) {
+    final Day firstWeekStart = from.startOfWeek(kDefaultWeekStartDay);
+    return (to.daysSince(firstWeekStart) ~/ 7) + 1;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Color accent = context.habitRampFor(widget.entry.habit.hue).accent;
+
+    final Day end = widget.entry.historyEnd;
+    final Day yearStart = Day(end.year, 1, 1);
+    // A habit younger than this year still gets the full-year axis: an empty January is
+    // information, a grid that begins wherever the habit began is not.
+    final Day from = widget.entry.habit.startDay.isBefore(yearStart)
+        ? widget.entry.habit.startDay
+        : yearStart;
+
+    final HeatGrid? grid = HeatGrid.build(
+      habit: widget.entry.habit,
+      history: widget.entry.history,
+      end: end,
+      weeks: weeksBetween(from, end),
+    );
+    if (grid == null) {
+      return const SizedBox.shrink();
+    }
+
+    return SizedBox(
+      height: _rowHeight,
+      child: SingleChildScrollView(
+        controller: _scroll,
+        scrollDirection: Axis.horizontal,
+        child: HeatGridWidget(
+          grid: grid,
+          hue: widget.entry.habit.hue,
+          cellSize: _cell,
+          gap: _gap,
+          // The reference's trick: an empty day is a faint version of the habit's own colour.
+          // Untinted, every empty card is the same grey rectangle.
+          emptyColor: accent.withValues(alpha: 0.14),
         ),
       ),
     );
