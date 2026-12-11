@@ -58,3 +58,6 @@ TICKOFF_REVERSE_ENGINEERING.md
 *.apk
 *.aab
 *.ap_
+
+# Local dumps of the device database, for diagnosis only
+dbdump/

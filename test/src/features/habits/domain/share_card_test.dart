@@ -327,6 +327,42 @@ void main() {
     });
   });
 
+  group('a logged day before the start day', () {
+    test('month card counts it instead of blanking it', () {
+      // The bug: a habit created on the 11th blanked any earlier day, so a tick on the 10th
+      // rendered as an empty cell even though the log existed.
+      final ShareCardData card = ShareCardRules.build(
+        habits: <Habit>[aHabit(startDay: const Day(2026, 12, 11))],
+        logsByHabit: <String, Map<Day, DayLog>>{
+          'h1': logsOf(<Day, DayLog>{const Day(2026, 12, 10): ticked}),
+        },
+        // December, so the 10th is inside the month the card covers.
+        month: const Day(2026, 12, 10),
+        today: const Day(2026, 12, 11),
+      );
+      final List<double> cells = card.rows.single.intensities;
+      final int tenth = const Day(2026, 12, 10).daysSince(card.windowStart);
+      final int ninth = const Day(2026, 12, 9).daysSince(card.windowStart);
+      expect(cells[tenth], 1);
+      // Nothing recorded the day before: still blank, not a miss.
+      expect(cells[ninth], ShareCardRow.notStarted);
+    });
+
+    test('year card counts it too', () {
+      final ShareCardData card = ShareCardRules.build(
+        habits: <Habit>[aHabit(startDay: const Day(2026, 12, 11))],
+        logsByHabit: <String, Map<Day, DayLog>>{
+          'h1': logsOf(<Day, DayLog>{const Day(2026, 12, 10): ticked}),
+        },
+        month: november,
+        period: ShareCardPeriod.year,
+        today: const Day(2026, 12, 11),
+      );
+      final int tenth = const Day(2026, 12, 10).daysSince(card.windowStart);
+      expect(card.rows.single.intensities[tenth], 1);
+    });
+  });
+
   group('month cells', () {
     test('a short month has as many squares as it has days', () {
       final ShareCardData february = ShareCardRules.build(

@@ -79,7 +79,10 @@ final class HeatGrid {
         intensity: _intensity(habit, log),
         isSlip: !habit.isQuit ? false : log?.isSlip ?? false,
         isFuture: day.isAfter(end),
-        isBeforeStart: day.isBefore(habit.startDay),
+        // A day with something recorded is not "before the habit existed", whatever the start
+        // day says. Back-filling a day that precedes the habit used to write fine and then
+        // render as an empty cell, because the start day blanked it.
+        isBeforeStart: day.isBefore(habit.startDay) && log == null,
         isToday: day.isSameDayAs(end),
       );
     }, growable: false);

@@ -153,10 +153,12 @@ abstract final class ShareCardRules {
           startWeekdayOffset: first.weekday,
           intensities: List<double>.generate(daysInMonth, (int index) {
             final Day day = Day(month.year, month.month, index + 1);
-            if (day.isBefore(habit.startDay)) {
+            final DayLog? log = history[day];
+            // A logged day happened, whatever the start day says.
+            if (day.isBefore(habit.startDay) && log == null) {
               return ShareCardRow.notStarted;
             }
-            return _intensity(habit, history[day]);
+            return _intensity(habit, log);
           }, growable: false),
         ),
       );
@@ -208,12 +210,13 @@ abstract final class ShareCardRules {
           startWeekdayOffset: start.weekday,
           intensities: List<double>.generate(daysInYear, (int index) {
             final Day day = start.addDays(index);
-            // The fix for "a quit habit paints the whole year as clean": days before it
-            // existed are blank, not successes.
-            if (day.isBefore(habit.startDay)) {
+            final DayLog? log = history[day];
+            // Days before the habit existed are blank, not successes — but a day with a
+            // record happened, so it counts even if it precedes the start day.
+            if (day.isBefore(habit.startDay) && log == null) {
               return ShareCardRow.notStarted;
             }
-            return _intensity(habit, history[day]);
+            return _intensity(habit, log);
           }, growable: false),
         ),
       );
