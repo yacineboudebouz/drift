@@ -37,6 +37,7 @@ class HabitEditorHolder extends _$HabitEditorHolder {
     state = HabitEditorState(
       editingHabitId: habit.id,
       editingStartDay: habit.startDay,
+      startDay: habit.startDay,
       title: habit.title,
       description: habit.description,
       hue: habit.hue,
@@ -80,6 +81,12 @@ class HabitEditorHolder extends _$HabitEditorHolder {
   void setHue(double hue) => state = state.copyWith(hue: hue);
 
   void setIconIndex(int index) => state = state.copyWith(iconIndex: index);
+
+  /// Sets when the habit began. Never in the future.
+  void setStartDay(Day day, {required Day today}) {
+    final Day clamped = day.isAfter(today) ? today : day;
+    state = state.copyWith(startDay: clamped);
+  }
 
   void setType(HabitType type) {
     if (type == state.type) {

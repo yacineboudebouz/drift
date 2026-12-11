@@ -92,6 +92,43 @@ final class Habit {
 
   bool get isQuit => type == HabitType.quit;
 
+  /// This habit, re-based to start no later than its earliest record.
+  ///
+  /// The start day says when the habit began, and every rule keys off it — but a log is proof it
+  /// existed. Without this, back-filling a day that precedes the start day wrote a record that
+  /// streaks, scores and the week ring all ignored: the row said done and everything else said
+  /// the habit was not alive yet.
+  Habit startingFromEarliest(Map<Day, DayLog> logs) {
+    Day earliest = startDay;
+    for (final Day day in logs.keys) {
+      if (day.isBefore(earliest)) {
+        earliest = day;
+      }
+    }
+    if (earliest == startDay) {
+      return this;
+    }
+    return Habit(
+      id: id,
+      title: title,
+      description: description,
+      type: type,
+      tracking: tracking,
+      schedule: schedule,
+      hue: hue,
+      iconIndex: iconIndex,
+      categoryId: categoryId,
+      reminderMinuteOfDay: reminderMinuteOfDay,
+      startDay: earliest,
+      countGoal: countGoal,
+      countUnit: countUnit,
+      countStep: countStep,
+      checklistItemIds: checklistItemIds,
+      isArchived: isArchived,
+      showStreaksOnTimeline: showStreaksOnTimeline,
+    );
+  }
+
   /// Whether [log] means this habit was satisfied on that day.
   ///
   /// A quit habit is satisfied by *absence* of evidence: a missing log is a

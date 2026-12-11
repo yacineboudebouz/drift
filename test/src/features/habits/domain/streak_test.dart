@@ -252,6 +252,41 @@ void main() {
     });
   });
 
+  group('a log before the start day', () {
+    test('re-basing makes earlier records count', () {
+      // The bug: a habit created on the 11th ignored a tick on the 10th, so the row said Done and
+      // the streak said 0.
+      final Habit rebased = aHabit(startDay: const Day(2026, 12, 11))
+          .startingFromEarliest(
+        <Day, DayLog>{
+          const Day(2026, 12, 10): ticked,
+          const Day(2026, 12, 11): ticked,
+        },
+      );
+      expect(rebased.startDay, const Day(2026, 12, 10));
+
+      final StreakResult result = StreakRules.compute(
+        habit: rebased,
+        logs: logsOf(<Day, DayLog>{
+          const Day(2026, 12, 10): ticked,
+          const Day(2026, 12, 11): ticked,
+        }),
+        today: const Day(2026, 12, 11),
+      );
+      expect(result.current, 2);
+    });
+
+    test('no earlier log leaves the start day alone', () {
+      final Habit habit = aHabit(startDay: const Day(2026, 12, 11));
+      expect(
+        habit.startingFromEarliest(<Day, DayLog>{
+          const Day(2026, 12, 11): ticked,
+        }).startDay,
+        const Day(2026, 12, 11),
+      );
+    });
+  });
+
   group('boundaries', () {
     test('a habit that has not started has no streaks', () {
       final Habit habit = aHabit(startDay: const Day(2026, 12, 25));

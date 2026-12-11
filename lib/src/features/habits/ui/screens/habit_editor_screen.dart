@@ -12,6 +12,7 @@ import '../state/habit_editor_holder.dart';
 import '../state/habit_editor_state.dart';
 import '../../data/providers/reminder_providers.dart';
 import './categories_screen.dart';
+import '../../../../providers/today_provider.dart';
 import '../state/habit_save_controller.dart';
 import '../widgets/editor_controls.dart';
 
@@ -206,6 +207,16 @@ class _HabitEditorScreenState extends ConsumerState<HabitEditorScreen> {
                   ),
                   const SizedBox(height: AppSpacing.xl),
                   EditorSection(
+                    label: AppStrings.startDate,
+                    hint: AppStrings.startDateHint,
+                    child: StartDateRow(
+                      day: form.startDay ?? ref.read(todayProvider),
+                      isExplicit: form.startDay != null,
+                      onPick: _pickStartDay,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  EditorSection(
                     label: AppStrings.remindMe,
                     error: form.reminderDenied
                         ? AppStrings.reminderDenied
@@ -277,6 +288,28 @@ class _HabitEditorScreenState extends ConsumerState<HabitEditorScreen> {
       return;
     }
     await _pickReminderTime();
+  }
+
+  /// Choosing when the habit began.
+  ///
+  /// Bounded to today: a habit cannot have started in the future, and the whole point of the field
+  /// is back-dating, not forward-dating.
+  Future<void> _pickStartDay() async {
+    final Day today = ref.read(todayProvider);
+    final Day current =
+        ref.read(habitEditorHolderProvider).startDay ?? today;
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime(current.year, current.month, current.day),
+      firstDate: DateTime(today.year - 10),
+      lastDate: DateTime(today.year, today.month, today.day),
+    );
+    if (!mounted || picked == null) {
+      return;
+    }
+    ref
+        .read(habitEditorHolderProvider.notifier)
+        .setStartDay(Day.of(picked), today: today);
   }
 
   Future<void> _pickReminderTime() async {
@@ -648,6 +681,63 @@ class ReminderRow extends StatelessWidget {
               value: isOn,
               onChanged: onToggle,
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+/// Shows the start date, and opens a picker.
+class StartDateRow extends StatelessWidget {
+  const StartDateRow({
+    super.key,
+    required this.day,
+    required this.isExplicit,
+    required this.onPick,
+  });
+
+  final Day day;
+
+  /// False while it is still defaulting to today, so the row can say "Today" rather than a date
+  /// the user never chose.
+  final bool isExplicit;
+
+  final VoidCallback onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme text = Theme.of(context).textTheme;
+
+    return AppSurface(
+      tone: AppSurfaceTone.sunken,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.xs,
+      ),
+      onTap: onPick,
+      child: Row(
+        children: <Widget>[
+          Icon(
+            AppIcons.calendar,
+            size: AppSizes.iconMd,
+            color: palette.onSurfaceMuted,
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              isExplicit
+                  ? '${AppDates.ordinal(day.day)} ${AppDates.monthLong(day)} ${day.year}'
+                  : AppStrings.startDateToday,
+              style: text.bodyLarge,
+            ),
+          ),
+          Icon(
+            AppIcons.chevron,
+            size: AppSizes.iconSm,
+            color: palette.onSurfaceMuted,
           ),
         ],
       ),

@@ -137,6 +137,23 @@ void main() {
     });
   });
 
+  group('a day before the recorded start', () {
+    test('scores once the habit is re-based to its first log', () {
+      // The reported bug: the score was blank on any day before the creation date.
+      final Habit rebased = aHabit(startDay: const Day(2026, 12, 11))
+          .startingFromEarliest(<Day, DayLog>{
+        const Day(2026, 12, 9): ticked,
+      });
+      final HabitScore? score = ScoreRules.compute(
+        habit: rebased,
+        logs: logsOf(<Day, DayLog>{const Day(2026, 12, 9): ticked}),
+        today: const Day(2026, 12, 9),
+      );
+      expect(score, isNotNull);
+      expect(score!.value, 100);
+    });
+  });
+
   group('designed null outcomes', () {
     test('a flexible quota has no day-level score', () {
       final Habit habit = aHabit(

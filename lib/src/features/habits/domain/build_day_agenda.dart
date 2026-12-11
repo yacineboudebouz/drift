@@ -56,6 +56,9 @@ final class DayAgendaBuilder {
     Day day,
     Day historyEnd,
   ) {
+    // Re-based first: a record before the start day proves the habit was alive then, and every
+    // rule below (streaks, score, the week ring) takes its window from the start day.
+    habit = habit.startingFromEarliest(logs);
     final DayLog? log = logs[day];
     final StreakResult streak = StreakRules.compute(
       habit: habit,

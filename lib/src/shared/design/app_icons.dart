@@ -18,6 +18,9 @@ abstract final class AppIcons {
   /// Sharing a progress card.
   static const IconData share = Icons.ios_share_rounded;
 
+  /// A date.
+  static const IconData calendar = Icons.calendar_today_rounded;
+
   /// A disclosure chevron — the row goes somewhere.
   static const IconData chevron = Icons.chevron_right_rounded;
 

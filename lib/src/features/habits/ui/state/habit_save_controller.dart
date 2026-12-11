@@ -46,7 +46,11 @@ class HabitSaveController extends _$HabitSaveController {
         // An edit updates the same row and keeps its original start day, so the
         // streaks and score computed from that history do not shift.
         id: editingId ?? _uuid.v4(),
-        startDay: form.editingStartDay ?? ref.read(todayProvider),
+        // The form's own start day wins; an edit keeps the habit's existing one.
+        startDay:
+            form.startDay ??
+            form.editingStartDay ??
+            ref.read(todayProvider),
       );
       final HabitRepository repository = ref.read(habitRepositoryProvider);
       if (editingId == null) {

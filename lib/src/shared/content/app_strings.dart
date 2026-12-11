@@ -56,6 +56,11 @@ abstract final class AppStrings {
   static const String fieldOptional = 'Optional';
   static const String sectionColour = 'Colour';
   static const String sectionIcon = 'Icon';
+  static const String startDate = 'Start date';
+  static const String startDateHint =
+      'When you began. Streaks and scores count from here, so back-dating a habit you have '
+      'been keeping for a while gives you its real history.';
+  static const String startDateToday = 'Today';
   static const String sectionType = 'Type';
   static const String sectionFrequency = 'How often';
   static const String sectionTracking = 'How you track it';

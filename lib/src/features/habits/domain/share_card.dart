@@ -136,9 +136,10 @@ abstract final class ShareCardRules {
     final int daysInMonth = first.endOfMonth.day;
 
     final List<ShareCardRow> rows = <ShareCardRow>[];
-    for (final Habit habit in habits.take(maximumRows)) {
+    for (final Habit raw in habits.take(maximumRows)) {
       final Map<Day, DayLog> history =
-          logsByHabit[habit.id] ?? const <Day, DayLog>{};
+          logsByHabit[raw.id] ?? const <Day, DayLog>{};
+      final Habit habit = raw.startingFromEarliest(history);
       rows.add(
         ShareCardRow(
           title: habit.title,
@@ -193,9 +194,10 @@ abstract final class ShareCardRules {
     final int daysInYear = yearWindowDays;
 
     final List<ShareCardRow> rows = <ShareCardRow>[];
-    for (final Habit habit in habits.take(maximumRows)) {
+    for (final Habit raw in habits.take(maximumRows)) {
       final Map<Day, DayLog> history =
-          logsByHabit[habit.id] ?? const <Day, DayLog>{};
+          logsByHabit[raw.id] ?? const <Day, DayLog>{};
+      final Habit habit = raw.startingFromEarliest(history);
       rows.add(
         ShareCardRow(
           title: habit.title,

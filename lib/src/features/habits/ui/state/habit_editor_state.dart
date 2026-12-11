@@ -24,6 +24,7 @@ final class HabitEditorState {
     this.countStep = 1,
     this.checklistItems = const <String>[],
     this.categoryId,
+    this.startDay,
     this.reminderMinuteOfDay,
     this.reminderDenied = false,
     this.showValidation = false,
@@ -68,6 +69,13 @@ final class HabitEditorState {
   /// Which category the habit is filed under. Null means unfiled.
   final String? categoryId;
 
+  /// When the habit began. Null means today, for a new habit.
+  ///
+  /// Explicit rather than implied: a habit you have been doing for a month should not report a
+  /// one-day streak because the app was installed today. It is also what makes browsing back
+  /// meaningful — streaks, score and the week ring all take their window from this day.
+  final Day? startDay;
+
   /// Daily reminder in minutes from local midnight. Null means off.
   final int? reminderMinuteOfDay;
 
@@ -94,6 +102,7 @@ final class HabitEditorState {
     List<String>? checklistItems,
     String? categoryId,
     bool clearCategory = false,
+    Day? startDay,
     int? reminderMinuteOfDay,
     bool clearReminder = false,
     bool? reminderDenied,
@@ -115,6 +124,7 @@ final class HabitEditorState {
     categoryId: clearCategory ? null : (categoryId ?? this.categoryId),
     // Two flags rather than a nullable field: "leave it alone" and "turn it off" are
     // different intents, and `null` cannot express both.
+    startDay: startDay ?? this.startDay,
     reminderMinuteOfDay: clearReminder
         ? null
         : (reminderMinuteOfDay ?? this.reminderMinuteOfDay),
