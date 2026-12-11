@@ -132,45 +132,91 @@ void main() {
   });
 
   group('year cards', () {
-    test('twelve cells, one per month', () {
+    ShareCardData year({
+      required Map<String, Map<Day, DayLog>> logs,
+      Habit? habit,
+      List<Habit>? habits,
+    }) => ShareCardRules.build(
+      habits: habits ?? <Habit>[habit ?? aHabit(startDay: const Day(2026, 1, 1))],
+      logsByHabit: logs,
+      month: november,
+      period: ShareCardPeriod.year,
+    );
+
+    test('is one grid of every day in the year', () {
+      final ShareCardData card = year(logs: const <String, Map<Day, DayLog>>{});
+      expect(card.isYear, isTrue);
+      expect(card.rows, isEmpty);
+      // 2026 is not a leap year.
+      expect(card.yearIntensities, hasLength(365));
+      expect(card.yearStart, const Day(2026, 1, 1));
+    });
+
+    test('a leap year has 366 cells', () {
+      final ShareCardData card = ShareCardRules.build(
+        habits: <Habit>[aHabit(startDay: const Day(2024, 1, 1))],
+        logsByHabit: const <String, Map<Day, DayLog>>{},
+        month: const Day(2024, 6, 1),
+        period: ShareCardPeriod.year,
+      );
+      expect(card.yearIntensities, hasLength(366));
+    });
+
+    test('a day is full when every habit due that day was done', () {
+      final ShareCardData card = year(
+        logs: <String, Map<Day, DayLog>>{
+          'h1': everyDay(const Day(2026, 3, 1), const Day(2026, 3, 31), ticked),
+        },
+      );
+      // Index 0 is 1 January, so 1 March is day 59 (0-based).
+      expect(card.yearIntensities.first, 0);
+      expect(card.yearIntensities[73], 1); // 15 March
+    });
+
+    test('days before a habit existed contribute nothing', () {
+      final ShareCardData card = year(
+        logs: <String, Map<Day, DayLog>>{},
+        habit: aHabit(startDay: const Day(2026, 12, 1)),
+      );
+      // January had nothing required, so it is empty rather than scored.
+      expect(card.yearIntensities.first, 0);
+    });
+
+    test('week columns cover the whole year', () {
+      final int columns = ShareCardRules.yearWeekColumns(
+        const Day(2026, 1, 1),
+      );
+      // 53 weeks is the GitHub shape for a normal year.
+      expect(columns, greaterThanOrEqualTo(52));
+      expect(columns, lessThanOrEqualTo(54));
+    });
+  });
+
+  group('month cells', () {
+    test('a short month has as many squares as it has days', () {
+      final ShareCardData february = ShareCardRules.build(
+        habits: <Habit>[aHabit()],
+        logsByHabit: const <String, Map<Day, DayLog>>{},
+        month: const Day(2026, 2, 10),
+      );
+      expect(february.rows.single.intensities, hasLength(28));
+
+      final ShareCardData july = ShareCardRules.build(
+        habits: <Habit>[aHabit()],
+        logsByHabit: const <String, Map<Day, DayLog>>{},
+        month: const Day(2026, 7, 10),
+      );
+      expect(july.rows.single.intensities, hasLength(31));
+    });
+
+    test('the row knows which weekday it starts on', () {
+      // 1 November 2026 is a Sunday (ISO 7).
       final ShareCardData card = ShareCardRules.build(
         habits: <Habit>[aHabit()],
         logsByHabit: const <String, Map<Day, DayLog>>{},
         month: november,
-        period: ShareCardPeriod.year,
       );
-      expect(card.rows.single.intensities, hasLength(12));
-      expect(card.daysInMonth, 12);
-      expect(card.year, 2026);
-    });
-
-    test('a month cell is that month’s rate, not a single day', () {
-      // Every day of November ticked: November sits at index 10 and should be full.
-      final ShareCardData card = ShareCardRules.build(
-        habits: <Habit>[aHabit(startDay: const Day(2026, 11, 1))],
-        logsByHabit: <String, Map<Day, DayLog>>{
-          'h1': everyDay(
-            const Day(2026, 11, 1),
-            const Day(2026, 11, 30),
-            ticked,
-          ),
-        },
-        month: november,
-        period: ShareCardPeriod.year,
-      );
-      expect(card.rows.single.intensities[10], 1);
-      expect(card.rows.single.intensities[0], 0);
-    });
-
-    test('months before the habit existed are empty, not zero-filled', () {
-      final ShareCardData card = ShareCardRules.build(
-        habits: <Habit>[aHabit(startDay: const Day(2026, 11, 1))],
-        logsByHabit: const <String, Map<Day, DayLog>>{},
-        month: november,
-        period: ShareCardPeriod.year,
-      );
-      // December has no logs, so 0 of its required days are done.
-      expect(card.rows.single.intensities[11], 0);
+      expect(card.rows.single.startWeekdayOffset, DateTime.sunday);
     });
   });
 

@@ -175,6 +175,8 @@ abstract final class AppStrings {
   static const String shareCardEmpty =
       'Nothing recorded this month yet, so the card would be blank.';
   static const String share = 'Share';
+  static const String previous = '‹';
+  static const String next = '›';
   static const String sharePeriodMonth = 'Month';
   static const String sharePeriodYear = 'Year';
   static const String shareYearCaption = 'A year of it';
