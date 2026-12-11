@@ -133,7 +133,15 @@ class HeatGridPainter extends CustomPainter {
     required this.todayRingColor,
     required this.cellSize,
     required this.gap,
+    this.drawBeforeStart = false,
   });
+
+  /// Draw cells that predate the habit as empty squares rather than leaving holes.
+  ///
+  /// The 20-week strip leaves them out so it starts where the habit starts. A full-year grid
+  /// must draw them: otherwise most of the year is literally nothing, which is what made the
+  /// year strip look broken.
+  final bool drawBeforeStart;
 
   final HeatGrid grid;
   final List<Color> ramp;
@@ -159,7 +167,7 @@ class HeatGridPainter extends CustomPainter {
     for (int week = 0; week < grid.weeks; week++) {
       for (int row = 0; row < grid.rows; row++) {
         final HeatCell cell = grid.cells[week * grid.rows + row];
-        if (cell.isBeforeStart) {
+        if (cell.isBeforeStart && !drawBeforeStart) {
           continue;
         }
 
@@ -173,7 +181,9 @@ class HeatGridPainter extends CustomPainter {
           radius,
         );
 
-        fill.color = cell.isFuture
+        fill.color = cell.isBeforeStart
+            ? emptyColor
+            : cell.isFuture
             ? futureColor
             : cell.isSlip
             ? slipColor
@@ -253,6 +263,7 @@ class HeatGridWidget extends StatelessWidget {
     this.cellSize = 9,
     this.gap = 3,
     this.emptyColor,
+    this.drawBeforeStart = false,
   });
 
   final HeatGrid grid;
@@ -265,6 +276,9 @@ class HeatGridWidget extends StatelessWidget {
   /// The home card passes a faint tint of the habit's own colour, which is what makes an empty
   /// card read as colour-coded instead of being the same grey rectangle as every other.
   final Color? emptyColor;
+
+  /// See [HeatGridPainter.drawBeforeStart].
+  final bool drawBeforeStart;
 
   @override
   Widget build(BuildContext context) {
@@ -293,6 +307,7 @@ class HeatGridWidget extends StatelessWidget {
             todayRingColor: palette.onSurfaceMuted,
             cellSize: cellSize,
             gap: gap,
+            drawBeforeStart: drawBeforeStart,
           ),
         ),
       ),

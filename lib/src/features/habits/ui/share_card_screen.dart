@@ -550,13 +550,13 @@ class ShareCardHabitRow extends StatelessWidget {
   Color _colourFor(ShareCardRow row, HabitColorRamp ramp, int index) {
     final double intensity = row.intensities[index];
     if (intensity == ShareCardRow.notStarted) {
-      // The habit did not exist yet: nothing to show, not a miss.
-      return const Color(0x00000000);
+      // The habit did not exist yet: present, but barely.
+      return ramp.accent.withValues(alpha: 0.05);
     }
     if (intensity <= 0) {
       // The reference leaves a missed day as a faint block rather than nothing, so a row of
       // days is legible even when the habit was missed.
-      return ramp.accent.withValues(alpha: 0.12);
+      return ramp.accent.withValues(alpha: 0.18);
     }
     final int step = (intensity * ramp.length).ceil().clamp(1, ramp.length) - 1;
     return ramp.stepAt(step);
@@ -1171,7 +1171,12 @@ class YearGrid extends StatelessWidget {
     );
   }
 
-  /// A cell is filled only when the day was done.
+  /// Three weights, so a whole year always has shape.
+  ///
+  /// * before the habit existed — barely there, but present, or the year reads as three
+  ///   months long;
+  /// * not done — a definite tint;
+  /// * done — the habit's colour.
   Color _colourAt(Day day) {
     // The year's edges: days in the padding columns belong to another year and are not drawn.
     if (day.year != yearStart.year) {
@@ -1183,12 +1188,10 @@ class YearGrid extends StatelessWidget {
     }
     final double intensity = intensities[index];
     if (intensity == ShareCardRow.notStarted) {
-      return const Color(0x00000000);
+      return ramp.accent.withValues(alpha: 0.05);
     }
     if (intensity <= 0) {
-      // Not checked: a bare cell of the habit's own colour at its faintest, so the grid still
-      // has a shape without claiming anything happened.
-      return ramp.accent.withValues(alpha: 0.10);
+      return ramp.accent.withValues(alpha: 0.18);
     }
     final int step = (intensity * ramp.length).ceil().clamp(1, ramp.length) - 1;
     return ramp.stepAt(step);
