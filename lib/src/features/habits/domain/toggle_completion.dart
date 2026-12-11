@@ -1,4 +1,4 @@
-import 'habit.dart';
+import './habit.dart';
 
 /// The next state of a day, for each way a user can act on one.
 ///

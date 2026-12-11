@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'features/habits/ui/reminder_sync.dart';
-import 'features/habits/ui/theme_controller.dart';
-import 'features/habits/ui/widget_sync.dart';
-import 'features/habits/ui/today_screen.dart';
-import 'shared/content/app_strings.dart';
-import 'shared/design/design.dart';
+import './features/habits/ui/state/reminder_sync.dart';
+import './features/habits/ui/state/theme_controller.dart';
+import './features/habits/ui/state/widget_sync.dart';
+import './features/habits/ui/screens/today_screen.dart';
+import './shared/content/app_strings.dart';
+import './shared/design/design.dart';
 
 /// The app root.
 ///

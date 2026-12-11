@@ -1,8 +1,8 @@
 import '../../../shared/models/day.dart';
-import 'achievement.dart';
-import 'habit.dart';
-import 'note.dart';
-import 'schedule_rules.dart';
+import './achievement.dart';
+import './habit.dart';
+import './note.dart';
+import './schedule_rules.dart';
 
 /// Something worth remembering.
 enum MilestoneKind {

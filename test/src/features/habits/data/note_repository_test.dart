@@ -1,6 +1,6 @@
 import 'package:drift/native.dart';
-import 'package:drift_app/src/features/habits/data/habit_repository.dart';
-import 'package:drift_app/src/features/habits/data/note_repository.dart';
+import 'package:drift_app/src/features/habits/data/repositories/habit_repository.dart';
+import 'package:drift_app/src/features/habits/data/repositories/note_repository.dart';
 import 'package:drift_app/src/features/habits/domain/domain.dart';
 import 'package:drift_app/src/shared/services/database/app_database.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../content/app_strings.dart';
 import '../design/design.dart';
-import 'app_button.dart';
-import 'app_dialog.dart';
+import './app_button.dart';
+import './app_dialog.dart';
 
 /// Asks before something irreversible, in the app's own voice.
 ///

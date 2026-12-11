@@ -1,9 +1,9 @@
 // TEMPORARY — deleted once the add-habit flow has been exercised by hand.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'src/features/habits/data/habit_repository.dart';
-import 'src/features/habits/data/habit_repository_providers.dart';
-import 'src/features/habits/domain/domain.dart';
+import './src/features/habits/data/repositories/habit_repository.dart';
+import './src/features/habits/data/providers/habit_repository_providers.dart';
+import './src/features/habits/domain/domain.dart';
 
 /// Seeds three demo habits so the home screen has something to draw.
 ///

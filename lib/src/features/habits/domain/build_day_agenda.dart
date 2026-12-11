@@ -1,11 +1,11 @@
 import '../../../shared/models/day.dart';
-import 'achievement.dart';
-import 'day_agenda.dart';
-import 'habit.dart';
-import 'habit_schedule.dart';
-import 'habit_score.dart';
-import 'schedule_rules.dart';
-import 'streak.dart';
+import './achievement.dart';
+import './day_agenda.dart';
+import './habit.dart';
+import './habit_schedule.dart';
+import './habit_score.dart';
+import './schedule_rules.dart';
+import './streak.dart';
 
 /// Assembles one day for a list of habits.
 ///

@@ -1,7 +1,7 @@
 import '../../../shared/models/day.dart';
-import 'habit.dart';
-import 'habit_schedule.dart';
-import 'schedule_rules.dart';
+import './habit.dart';
+import './habit_schedule.dart';
+import './schedule_rules.dart';
 
 /// A habit's strength, 0–100, as of one day.
 final class HabitScore {

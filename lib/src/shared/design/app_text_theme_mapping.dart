@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart' show TextTheme;
 
-import 'app_palette.dart';
-import 'app_typography.dart';
+import './app_palette.dart';
+import './app_typography.dart';
 
 /// Maps our semantic type roles onto Flutter's `TextTheme` slots exactly once.
 ///

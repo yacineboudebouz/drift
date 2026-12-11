@@ -1,8 +1,8 @@
 import 'package:drift/native.dart';
-import 'package:drift_app/src/features/habits/data/habit_repository.dart';
-import 'package:drift_app/src/features/habits/data/habit_repository_providers.dart';
+import 'package:drift_app/src/features/habits/data/repositories/habit_repository.dart';
+import 'package:drift_app/src/features/habits/data/providers/habit_repository_providers.dart';
 import 'package:drift_app/src/features/habits/domain/domain.dart';
-import 'package:drift_app/src/features/habits/ui/day_agenda_provider.dart';
+import 'package:drift_app/src/features/habits/ui/providers/day_agenda_provider.dart';
 import 'package:drift_app/src/providers/database_provider.dart';
 import 'package:drift_app/src/shared/services/database/app_database.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

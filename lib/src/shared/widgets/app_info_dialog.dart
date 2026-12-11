@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../content/app_strings.dart';
 import '../design/design.dart';
-import 'app_button.dart';
-import 'app_dialog.dart';
+import './app_button.dart';
+import './app_dialog.dart';
 
 /// Explains something the app decided for you.
 ///

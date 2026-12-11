@@ -8,12 +8,12 @@ import '../../../../shared/content/app_strings.dart';
 import '../../../../shared/design/design.dart';
 import '../../../../shared/widgets/app_surface.dart';
 import '../../../../shared/widgets/app_text_action.dart';
-import '../../data/media_providers.dart';
-import '../../data/note_providers.dart';
+import '../../data/providers/media_providers.dart';
+import '../../data/providers/note_providers.dart';
 import '../../domain/domain.dart';
-import '../note_composer_screen.dart';
-import '../note_controller.dart';
-import 'voice_note_player.dart';
+import '../screens/note_composer_screen.dart';
+import '../state/note_controller.dart';
+import './voice_note_player.dart';
 
 /// Write something about a habit, and read what you wrote.
 ///

@@ -7,7 +7,7 @@ import 'package:just_audio/just_audio.dart';
 
 import '../../../../shared/content/app_strings.dart';
 import '../../../../shared/design/design.dart';
-import '../../data/media_providers.dart';
+import '../../data/providers/media_providers.dart';
 
 /// A voice note, as a play button and a bar that fills.
 ///

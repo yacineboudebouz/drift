@@ -1,7 +1,7 @@
 import '../../../shared/models/day.dart';
-import 'habit.dart';
-import 'schedule_rules.dart';
-import 'streak.dart';
+import './habit.dart';
+import './schedule_rules.dart';
+import './streak.dart';
 
 /// What span a card covers.
 enum ShareCardPeriod { month, year }

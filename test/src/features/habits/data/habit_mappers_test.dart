@@ -1,4 +1,4 @@
-import 'package:drift_app/src/features/habits/data/habit_mappers.dart';
+import 'package:drift_app/src/features/habits/data/repositories/habit_mappers.dart';
 import 'package:drift_app/src/features/habits/domain/domain.dart';
 import 'package:drift_app/src/shared/services/database/app_database.dart';
 import 'package:flutter_test/flutter_test.dart';

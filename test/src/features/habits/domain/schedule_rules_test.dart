@@ -1,7 +1,7 @@
 import 'package:drift_app/src/features/habits/domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'habit_fixture.dart';
+import './habit_fixture.dart';
 
 void main() {
   // 2026-12-07 is a Monday, so the rest of this week is easy to read.

@@ -1,5 +1,5 @@
 import '../../../shared/models/day.dart';
-import 'habit_schedule.dart';
+import './habit_schedule.dart';
 
 /// Whether the user is trying to *start* something or *stop* something.
 ///

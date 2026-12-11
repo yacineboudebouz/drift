@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'app_habit_color.dart';
-import 'app_palette.dart';
-import 'app_radius.dart';
-import 'app_size.dart';
-import 'app_text_theme_mapping.dart';
-import 'app_typography.dart';
+import './app_habit_color.dart';
+import './app_palette.dart';
+import './app_radius.dart';
+import './app_size.dart';
+import './app_text_theme_mapping.dart';
+import './app_typography.dart';
 
 /// Exposes [AppPalette] through the theme, so widgets read roles from the
 /// theme and never from a raw constant.

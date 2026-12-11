@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'dev_seed.dart';
-import 'src/app.dart';
-import 'src/shared/widgets/startup_error.dart';
+import './dev_seed.dart';
+import './src/app.dart';
+import './src/shared/widgets/startup_error.dart';
 
 /// Dev-only entrypoint: `flutter run -t lib/main_demo.dart`.
 ///

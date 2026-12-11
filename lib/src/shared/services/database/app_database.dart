@@ -2,7 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import '../../models/day.dart';
-import 'tables.dart';
+import './tables.dart';
 
 part 'app_database.g.dart';
 

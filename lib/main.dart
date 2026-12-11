@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'src/app.dart';
-import 'src/shared/widgets/startup_error.dart';
+import './src/app.dart';
+import './src/shared/widgets/startup_error.dart';
 
 /// The real entrypoint. Nothing here awaits: a boot sequence that blocks the
 /// first frame turns a recoverable error into a white screen, and there is no

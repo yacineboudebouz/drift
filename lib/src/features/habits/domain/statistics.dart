@@ -1,8 +1,8 @@
 import '../../../shared/models/day.dart';
-import 'habit.dart';
-import 'habit_score.dart';
-import 'schedule_rules.dart';
-import 'streak.dart';
+import './habit.dart';
+import './habit_score.dart';
+import './schedule_rules.dart';
+import './streak.dart';
 
 /// One month's totals.
 final class MonthTotal {

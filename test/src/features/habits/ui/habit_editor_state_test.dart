@@ -1,7 +1,7 @@
 import 'package:drift_app/src/features/habits/domain/domain.dart';
-import 'package:drift_app/src/features/habits/ui/habit_editor_holder.dart';
+import 'package:drift_app/src/features/habits/ui/state/habit_editor_holder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:drift_app/src/features/habits/ui/habit_editor_state.dart';
+import 'package:drift_app/src/features/habits/ui/state/habit_editor_state.dart';
 import 'package:drift_app/src/shared/content/app_strings.dart';
 import 'package:flutter_test/flutter_test.dart';
 

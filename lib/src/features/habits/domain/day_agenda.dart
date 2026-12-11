@@ -1,8 +1,8 @@
-import 'achievement.dart';
-import 'habit.dart';
-import 'habit_score.dart';
-import 'schedule_rules.dart';
-import 'streak.dart';
+import './achievement.dart';
+import './habit.dart';
+import './habit_score.dart';
+import './schedule_rules.dart';
+import './streak.dart';
 import '../../../shared/models/day.dart';
 
 /// Everything the app knows about one habit on one day.

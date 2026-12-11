@@ -1,6 +1,6 @@
 import '../../../shared/models/day.dart';
-import 'habit.dart';
-import 'schedule_rules.dart';
+import './habit.dart';
+import './schedule_rules.dart';
 
 /// A habit's streaks, as of one day.
 final class StreakResult {

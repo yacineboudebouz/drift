@@ -1,7 +1,7 @@
 import 'package:drift_app/src/features/habits/domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'habit_fixture.dart';
+import './habit_fixture.dart';
 
 void main() {
   const Day november = Day(2026, 11, 15);

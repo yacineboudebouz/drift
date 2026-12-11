@@ -4,7 +4,7 @@ import 'package:drift/drift.dart' show Batch;
 import 'package:path_provider/path_provider.dart';
 
 import '../database/app_database.dart';
-import 'backup_codec.dart';
+import './backup_codec.dart';
 
 /// Reads the whole database out, and puts it back.
 ///

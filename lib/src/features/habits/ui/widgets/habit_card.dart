@@ -5,8 +5,8 @@ import '../../../../shared/content/app_strings.dart';
 import '../../../../shared/design/design.dart';
 import '../../../../shared/widgets/app_surface.dart';
 import '../../domain/domain.dart';
-import '../completion_controller.dart';
-import 'heat_grid.dart';
+import '../state/completion_controller.dart';
+import './heat_grid.dart';
 
 /// One habit on the home screen.
 ///

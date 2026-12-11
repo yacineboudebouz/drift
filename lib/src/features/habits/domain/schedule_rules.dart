@@ -1,6 +1,6 @@
 import '../../../shared/models/day.dart';
-import 'habit.dart';
-import 'habit_schedule.dart';
+import './habit.dart';
+import './habit_schedule.dart';
 
 /// The default week start: Monday, matching ISO weekday numbering.
 const int kDefaultWeekStartDay = DateTime.monday;

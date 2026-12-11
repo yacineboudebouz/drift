@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart' show Value;
 
-import '../../../shared/services/database/app_database.dart';
+import '../database/app_database.dart';
 
 /// Typed keys for the settings table.
 ///
