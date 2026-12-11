@@ -63,3 +63,7 @@ TICKOFF_REVERSE_ENGINEERING.md
 dbdump/
 
 shots/
+
+# Design-review visits and chart (local working notes)
+.unslop-anything/
+refs/

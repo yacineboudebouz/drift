@@ -108,6 +108,49 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
+  Future<void> _pickAppearance(BuildContext context) async {
+    final ThemeMode current =
+        ref.read(themeControllerProvider).value ?? ThemeController.defaultMode;
+    final int? picked = await showAppDialog<int>(
+      context: context,
+      builder: (BuildContext context) => SettingsChoiceDialog(
+        title: AppStrings.appearance,
+        options: <String>[
+          AppStrings.appearanceDark,
+          AppStrings.appearanceLight,
+          AppStrings.appearanceSystem,
+        ],
+        selectedIndex: ThemeMode.values.indexOf(current),
+      ),
+    );
+    if (picked == null || !mounted) {
+      return;
+    }
+    await ref
+        .read(themeControllerProvider.notifier)
+        .set(ThemeMode.values[picked]);
+  }
+
+  Future<void> _pickLayout(BuildContext context) async {
+    final HomeLayout current = ref.read(todayHolderProvider).layout;
+    final int? picked = await showAppDialog<int>(
+      context: context,
+      builder: (BuildContext context) => SettingsChoiceDialog(
+        title: AppStrings.layout,
+        options: <String>[
+          AppStrings.layoutList,
+          AppStrings.layoutGrid,
+          AppStrings.layoutAgenda,
+        ],
+        selectedIndex: current.index,
+      ),
+    );
+    if (picked == null || !mounted) {
+      return;
+    }
+    ref.read(todayHolderProvider.notifier).setLayout(HomeLayout.values[picked]);
+  }
+
   Future<void> _pickLanguage(BuildContext context) async {
     final AppLocale? picked = await showAppDialog<AppLocale>(
       context: context,
@@ -213,9 +256,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           icon: AppIcons.appearance,
                           iconHue: 258,
                           value: appearance,
-                          onTap: () => ref
-                              .read(themeControllerProvider.notifier)
-                              .cycle(),
+                          onTap: () => _pickAppearance(context),
                         ),
                         Divider(height: 1, thickness: 1, color: palette.border),
                         SettingsRow(
@@ -239,9 +280,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             HomeLayout.grid => AppStrings.layoutGrid,
                             HomeLayout.agenda => AppStrings.layoutAgenda,
                           },
-                          onTap: () => ref
-                              .read(todayHolderProvider.notifier)
-                              .cycleLayout(),
+                          onTap: () => _pickLayout(context),
                         ),
                         Divider(height: 1, thickness: 1, color: palette.border),
                         SettingsRow(
@@ -474,7 +513,7 @@ class SettingsRow extends StatelessWidget {
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: Container(
-          height: 60,
+          constraints: const BoxConstraints(minHeight: 60),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           child: Row(
             children: <Widget>[
@@ -572,6 +611,76 @@ class BackupActionButton extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// One choice from a short list, checked — the honest version of a row
+/// with a chevron: tapping it opens this, and this is what pops.
+class SettingsChoiceDialog extends StatelessWidget {
+  const SettingsChoiceDialog({
+    super.key,
+    required this.title,
+    required this.options,
+    required this.selectedIndex,
+  });
+
+  final String title;
+  final List<String> options;
+  final int selectedIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme text = Theme.of(context).textTheme;
+
+    return AppDialog(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            title,
+            style: text.titleLarge?.copyWith(color: palette.onSurface),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          for (int index = 0; index < options.length; index++)
+            Semantics(
+              button: true,
+              selected: index == selectedIndex,
+              label: options[index],
+              excludeSemantics: true,
+              child: GestureDetector(
+                onTap: () => Navigator.of(context).pop(index),
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          options[index],
+                          style: text.bodyLarge?.copyWith(
+                            color: palette.onSurface,
+                            fontWeight: index == selectedIndex
+                                ? FontWeight.w700
+                                : FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                      if (index == selectedIndex)
+                        Icon(
+                          AppIcons.check,
+                          size: AppSizes.iconMd,
+                          color: palette.accent,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

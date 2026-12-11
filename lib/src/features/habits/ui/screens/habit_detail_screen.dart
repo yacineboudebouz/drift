@@ -491,8 +491,8 @@ class DetailStats extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        SizedBox(
-          height: 96,
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 96),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[

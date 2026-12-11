@@ -168,8 +168,9 @@ class StatisticsBody extends StatelessWidget {
     // in the caption stays gated by the domain's minimum-samples rule, so
     // one lucky Tuesday is never called your best.
     final List<double?> displayRates = List<double?>.filled(7, null);
+    final List<int> requiredByWeekday = List<int>.filled(8, 0);
     {
-      final List<int> required = List<int>.filled(8, 0);
+      final List<int> required = requiredByWeekday;
       final List<int> completed = List<int>.filled(8, 0);
       Day cursor = habit.startDay;
       while (!cursor.isAfter(today)) {
@@ -198,8 +199,8 @@ class StatisticsBody extends StatelessWidget {
       children: <Widget>[
         StatsPeriodPicker(period: period, onChanged: onPeriod),
         const SizedBox(height: AppSpacing.md),
-        SizedBox(
-          height: 88,
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 88),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -225,8 +226,8 @@ class StatisticsBody extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        SizedBox(
-          height: 88,
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 88),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -296,8 +297,13 @@ class StatisticsBody extends StatelessWidget {
                                   ? 6
                                   : 8 + 76 * displayRates[index]!,
                               decoration: BoxDecoration(
+                                // Under three samples the bar keeps its
+                                // shape but goes pale: descriptive, not a
+                                // claim — the same gate the caption uses.
                                 color: displayRates[index] == null
                                     ? palette.surfaceSunken
+                                    : requiredByWeekday[index + 1] < 3
+                                    ? ramp.accent.withValues(alpha: 0.18)
                                     : ramp.accent.withValues(
                                         alpha:
                                             0.35 + 0.65 * displayRates[index]!,
