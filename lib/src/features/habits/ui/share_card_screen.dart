@@ -376,6 +376,8 @@ class ShareBrandMark extends StatelessWidget {
           height: 12,
           decoration: const BoxDecoration(
             color: Color(0xFFF5D33A),
+            // The card's brand mark, not a status dot.
+            // unslop-anything-ignore status-dot
             shape: BoxShape.circle,
           ),
           child: const Icon(
@@ -489,12 +491,13 @@ class ShareCardHabitRow extends StatelessWidget {
             children: <Widget>[
               // The reference puts this dot before the habit name, and the row's cells
               // carry the same colour, so it is a key rather than decoration.
-              // unslop-anything-ignore status-dot
               Container(
                 width: 5,
                 height: 5,
                 decoration: BoxDecoration(
                   color: ramp.accent,
+                  // The reference's own key: the row's cells carry this colour.
+                  // unslop-anything-ignore status-dot
                   shape: BoxShape.circle,
                 ),
               ),
@@ -852,7 +855,6 @@ class PlateSwatch extends StatelessWidget {
         onTap: onPressed,
         behavior: HitTestBehavior.opaque,
         // A colour *picker* swatch, not a status dot.
-        // unslop-anything-ignore status-dot
         child: Container(
           width: 32,
           height: 32,
