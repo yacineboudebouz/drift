@@ -405,6 +405,30 @@ abstract final class AppStrings {
 
   static String get settings => _t('settings', 'Settings');
 
+  static String get about => _t('about', 'About');
+
+  static String get github => _t('github', 'GitHub');
+
+  static String get supportKofi => _t('supportKofi', 'Support on Ko-fi');
+
+  static String get privacy => _t('privacy', 'Privacy');
+
+  static List<String> get privacyParagraphs =>
+      _lt('privacyParagraphs', const <String>[
+        'Drift stores your habits on this device only. There are no accounts, no cloud sync, and no analytics — nothing you record is sent anywhere.',
+        'The only things that ever leave the app are the ones you start yourself: sharing a card image, or a backup file you choose to share. Everything else stays here.',
+      ]);
+
+  static String get licenses => _t('licenses', 'Licenses');
+
+  static String get linkFailed => _t('linkFailed', 'Could not open the link.');
+
+  static String versionLine(String version) => switch (AppLocaleScope.current) {
+    AppLocale.en => 'Drift $version · Made with Flutter',
+    AppLocale.ar => 'Drift $version · صُنع بـ Flutter',
+    AppLocale.es => 'Drift $version · Hecho con Flutter',
+  };
+
   static String get language => _t('language', 'Language');
 
   static String get layout => _t('layout', 'Layout');
@@ -740,7 +764,9 @@ abstract final class AppStrings {
           ? 'Racha de 1 día desbloqueada'
           : 'Racha de $days días desbloqueada',
     AppLocale.ar =>
-      days == 1 ? 'فُتحت سلسلة يوم واحد' : 'فُتحت سلسلة $days ${AppStrings.days(days)}',
+      days == 1
+          ? 'فُتحت سلسلة يوم واحد'
+          : 'فُتحت سلسلة $days ${AppStrings.days(days)}',
   };
 
   static String milestoneComeback(int days) => switch (AppLocaleScope.current) {
@@ -749,7 +775,9 @@ abstract final class AppStrings {
     AppLocale.es =>
       days == 1 ? 'Vuelta tras un día libre' : 'Vuelta tras $days días libres',
     AppLocale.ar =>
-      days == 1 ? 'عودة بعد يوم راحة' : 'عودة بعد $days ${AppStrings.days(days)} راحة',
+      days == 1
+          ? 'عودة بعد يوم راحة'
+          : 'عودة بعد $days ${AppStrings.days(days)} راحة',
   };
 
   static String milestoneMonthDays(int days) =>

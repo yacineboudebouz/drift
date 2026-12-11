@@ -2,7 +2,9 @@ import 'dart:io' show File, Platform;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../shared/content/app_strings.dart';
 import '../../../../shared/design/design.dart';
@@ -13,6 +15,7 @@ import '../../../../shared/content/app_locale.dart';
 import '../../../../shared/services/settings/providers/locale_controller.dart';
 import '../../../../shared/widgets/app_confirm_dialog.dart';
 import '../../../../shared/widgets/app_dialog.dart';
+import '../../../../shared/widgets/app_info_dialog.dart';
 import '../../../../shared/widgets/app_surface.dart';
 import '../../../../shared/widgets/app_circle_action.dart';
 import '../providers/archive_provider.dart';
@@ -22,6 +25,15 @@ import './share_card_screen.dart';
 import '../state/today_holder.dart';
 import '../state/today_state.dart';
 import '../state/theme_controller.dart';
+
+/// Public links shown in the About section.
+///
+/// TODO: confirm these handles — they are derived from the git author
+/// name until the real GitHub/Ko-fi handles land here.
+const String _githubUrl = 'https://github.com/yacineboudebouz';
+const String _githubHandle = '@yacineboudebouz';
+const String _kofiUrl = 'https://ko-fi.com/yacineboudebouz';
+const String _kofiHandle = '@yacineboudebouz';
 
 /// The place for the things you change rarely.
 ///
@@ -40,6 +52,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   /// thing, and its outcome should stay on screen where it can be read.
   String? _status;
   bool _isBusy = false;
+  String? _version;
+
+  @override
+  void initState() {
+    super.initState();
+    PackageInfo.fromPlatform().then((PackageInfo info) {
+      if (mounted) {
+        setState(() => _version = info.version);
+      }
+    });
+  }
 
   Future<void> _run(Future<String?> Function() action) async {
     if (_isBusy) {
@@ -57,6 +80,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       _isBusy = false;
       _status = message;
     });
+  }
+
+  Future<void> _openLink(String url) async {
+    final bool opened = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!opened && mounted) {
+      setState(() => _status = AppStrings.linkFailed);
+    }
+  }
+
+  void _showPrivacy() {
+    showAppInfoDialog(
+      context: context,
+      title: AppStrings.privacy,
+      paragraphs: AppStrings.privacyParagraphs,
+    );
+  }
+
+  void _showLicenses() {
+    showLicensePage(
+      context: context,
+      applicationName: AppStrings.appName,
+      applicationVersion: _version,
+    );
   }
 
   Future<void> _pickLanguage(BuildContext context) async {
@@ -286,6 +335,61 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ],
                     ),
                   ),
+                  const SizedBox(height: AppSpacing.xl),
+                  Text(
+                    AppStrings.about.toUpperCase(),
+                    style: text.labelSmall?.copyWith(
+                      color: palette.onSurfaceMuted,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  AppSurface(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: <Widget>[
+                        SettingsRow(
+                          label: AppStrings.github,
+                          icon: AppIcons.github,
+                          iconHue: 258,
+                          value: _githubHandle,
+                          onTap: () => _openLink(_githubUrl),
+                        ),
+                        Divider(height: 1, thickness: 1, color: palette.border),
+                        SettingsRow(
+                          label: AppStrings.supportKofi,
+                          icon: AppIcons.coffee,
+                          iconHue: 38,
+                          value: _kofiHandle,
+                          onTap: () => _openLink(_kofiUrl),
+                        ),
+                        Divider(height: 1, thickness: 1, color: palette.border),
+                        SettingsRow(
+                          label: AppStrings.privacy,
+                          icon: AppIcons.privacy,
+                          iconHue: 142,
+                          onTap: _showPrivacy,
+                        ),
+                        Divider(height: 1, thickness: 1, color: palette.border),
+                        SettingsRow(
+                          label: AppStrings.licenses,
+                          icon: AppIcons.licenses,
+                          iconHue: 200,
+                          onTap: _showLicenses,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_version != null) ...<Widget>[
+                    const SizedBox(height: AppSpacing.sm),
+                    Center(
+                      child: Text(
+                        AppStrings.versionLine(_version!),
+                        style: text.bodySmall?.copyWith(
+                          color: palette.onSurfaceMuted,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

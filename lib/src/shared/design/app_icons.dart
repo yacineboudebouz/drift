@@ -73,6 +73,18 @@ abstract final class AppIcons {
   /// The app's language.
   static const IconData language = Icons.language_rounded;
 
+  /// The source code home.
+  static const IconData github = Icons.code_rounded;
+
+  /// A coffee for the maker.
+  static const IconData coffee = Icons.coffee_rounded;
+
+  /// Your data stays yours.
+  static const IconData privacy = Icons.shield_rounded;
+
+  /// The licenses page.
+  static const IconData licenses = Icons.description_rounded;
+
   /// A badge not yet earned.
   static const IconData lock = Icons.lock_rounded;
 
