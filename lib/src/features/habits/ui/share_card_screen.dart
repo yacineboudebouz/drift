@@ -291,22 +291,38 @@ class ShareProgressCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  period == ShareCardPeriod.year
-                      ? '${card.year}'
-                      : AppDates.monthLong(month),
-                  style: TextStyle(
-                    color: ink,
-                    fontSize: 26,
-                    height: 1.05,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.8,
+            if (card.isYear)
+              // Year: brand left, year right. The month card puts the month first because
+              // the month is the subject; a year card has no name to lead with.
+              Row(
+                children: <Widget>[
+                  ShareBrandMark(ink: ink),
+                  const Spacer(),
+                  Text(
+                    '${card.year}',
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.5,
+                    ),
                   ),
-                ),
-                if (period == ShareCardPeriod.month)
+                ],
+              )
+            else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    AppDates.monthLong(month),
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: 26,
+                      height: 1.05,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.8,
+                    ),
+                  ),
                   Padding(
                     padding: const EdgeInsets.only(left: 3, top: 3),
                     child: Text(
@@ -319,39 +335,47 @@ class ShareProgressCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                const Spacer(),
-                ShareBrandMark(ink: ink),
-              ],
-            ),
-            const SizedBox(height: 12),
-            // The header column is 64 wide in every row, so the day numbers sit over the
-            // cells instead of over the habit names.
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: <Widget>[
-                SizedBox(
-                  width: 64,
-                  child: Text(
-                    AppStrings.habitsColumn.toUpperCase(),
-                    style: TextStyle(
-                      color: muted,
-                      fontSize: 6.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.4,
+                  const Spacer(),
+                  ShareBrandMark(ink: ink),
+                ],
+              ),
+            if (card.isYear)
+              for (final ShareCardRow row in card.rows)
+                Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: YearHabitBlock(row: row, ink: ink, muted: muted),
+                )
+            else ...<Widget>[
+              const SizedBox(height: 12),
+              // The header column is 64 wide in every row, so the day numbers sit over the
+              // cells instead of over the habit names.
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  SizedBox(
+                    width: 64,
+                    child: Text(
+                      AppStrings.habitsColumn.toUpperCase(),
+                      style: TextStyle(
+                        color: muted,
+                        fontSize: 6.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.4,
+                      ),
                     ),
                   ),
-                ),
-                Expanded(
-                  child: DayNumberHeader(card: card, period: period, muted: muted),
-                ),
-              ],
-            ),
-            const SizedBox(height: 2),
-            for (final ShareCardRow row in card.rows)
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: ShareCardHabitRow(row: row, period: period, muted: muted),
+                  Expanded(
+                    child: DayNumberHeader(card: card, muted: muted),
+                  ),
+                ],
               ),
+              const SizedBox(height: 2),
+              for (final ShareCardRow row in card.rows)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: ShareCardHabitRow(row: row, muted: muted),
+                ),
+            ],
             const SizedBox(height: 6),
           ],
         ),
@@ -406,32 +430,14 @@ class DayNumberHeader extends StatelessWidget {
   const DayNumberHeader({
     super.key,
     required this.card,
-    required this.period,
     required this.muted,
   });
 
   final ShareCardData card;
-  final ShareCardPeriod period;
   final Color muted;
 
   @override
   Widget build(BuildContext context) {
-    if (period == ShareCardPeriod.year) {
-      return Row(
-        children: <Widget>[
-          for (int index = 1; index <= 12; index++)
-            Expanded(
-              child: Center(
-                child: Text(
-                  AppDates.monthShort(Day(card.year, index, 1)).substring(0, 1),
-                  style: TextStyle(color: muted, fontSize: 6.5),
-                ),
-              ),
-            ),
-        ],
-      );
-    }
-
     final Day first = Day(card.year, card.month, 1);
     return Column(
       children: <Widget>[
@@ -471,12 +477,10 @@ class ShareCardHabitRow extends StatelessWidget {
   const ShareCardHabitRow({
     super.key,
     required this.row,
-    required this.period,
     required this.muted,
   });
 
   final ShareCardRow row;
-  final ShareCardPeriod period;
   final Color muted;
 
   @override
@@ -635,7 +639,7 @@ class ShareControls extends StatelessWidget {
             children: <Widget>[
               ControlButton(
                 icon: Icons.format_list_bulleted_rounded,
-                label: '${AppStrings.shareHabits} ($habitCount)',
+                label: AppStrings.shareHabits(habitCount),
                 onPressed: onHabits,
               ),
               const Spacer(),
@@ -1008,5 +1012,159 @@ class _HabitPickerDialogState extends State<HabitPickerDialog> {
         ],
       ),
     );
+  }
+}
+
+
+/// One habit's year: its name and streak, a month axis, then the grid.
+///
+/// The reference's year card is a contribution graph per habit rather than one shared grid,
+/// which is the only version that answers "which habit is slipping".
+class YearHabitBlock extends StatelessWidget {
+  const YearHabitBlock({
+    super.key,
+    required this.row,
+    required this.ink,
+    required this.muted,
+  });
+
+  final ShareCardRow row;
+  final Color ink;
+  final Color muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final HabitColorRamp ramp = context.habitRampFor(row.hue);
+    final Color accent = ramp.accent;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Icon(AppHabitIcons.at(row.iconIndex), size: 13, color: accent),
+            const SizedBox(width: 3),
+            Expanded(
+              child: Text(
+                row.title,
+                style: TextStyle(
+                  color: accent,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Icon(Icons.check_rounded, size: 9, color: muted),
+            const SizedBox(width: 2),
+            Text(
+              '${row.streak}',
+              style: TextStyle(color: muted, fontSize: 9),
+            ),
+          ],
+        ),
+        const SizedBox(height: 3),
+        MonthAxis(muted: muted),
+        const SizedBox(height: 1),
+        YearGrid(
+          intensities: row.intensities,
+          ramp: ramp,
+          ink: ink,
+        ),
+      ],
+    );
+  }
+}
+
+/// `Jan Feb … Dec` above the grid.
+class MonthAxis extends StatelessWidget {
+  const MonthAxis({super.key, required this.muted});
+
+  final Color muted;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        for (int index = 1; index <= 12; index++)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(left: 2),
+              child: Text(
+                AppDates.monthShort(Day(2026, index, 1)),
+                style: TextStyle(color: muted, fontSize: 5.5),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// A year as weeks down the columns and weekdays across the rows.
+class YearGrid extends StatelessWidget {
+  const YearGrid({
+    super.key,
+    required this.intensities,
+    required this.ramp,
+    required this.ink,
+  });
+
+  /// One entry per day of the year, index 0 = 1 January.
+  final List<double> intensities;
+  final HabitColorRamp ramp;
+
+  /// The card's own ink, so empty cells stay visible on a light *or* dark card.
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) {
+    // The 1st of January only decides which weekday slot the first column starts on, so
+    // the grid is aligned without needing the year itself.
+    final int daysInYear = intensities.length;
+    final int columns = ((daysInYear + 6) ~/ 7);
+    final Color empty = ink.withValues(alpha: 0.08);
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        for (int column = 0; column < columns; column++)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 1.5),
+              child: Column(
+                children: <Widget>[
+                  for (int row = 0; row < 7; row++)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 1.5),
+                      child: AspectRatio(
+                        aspectRatio: 1,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: _colourAt(column * 7 + row, empty),
+                            borderRadius: BorderRadius.circular(1),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Color _colourAt(int index, Color empty) {
+    if (index >= intensities.length) {
+      return const Color(0x00000000);
+    }
+    final double intensity = intensities[index];
+    if (intensity <= 0) {
+      return empty;
+    }
+    final int step = (intensity * ramp.length).ceil().clamp(1, ramp.length) - 1;
+    return ramp.stepAt(step);
   }
 }

@@ -1,7 +1,7 @@
 import '../../../shared/models/day.dart';
 import 'habit.dart';
-import 'habit_schedule.dart';
 import 'schedule_rules.dart';
+import 'streak.dart';
 
 /// What span a card covers.
 enum ShareCardPeriod { month, year }
@@ -11,6 +11,8 @@ final class ShareCardRow {
   const ShareCardRow({
     required this.title,
     required this.hue,
+    required this.iconIndex,
+    required this.streak,
     required this.intensities,
     required this.isQuit,
     required this.startWeekdayOffset,
@@ -19,7 +21,14 @@ final class ShareCardRow {
   final String title;
   final double hue;
 
-  /// One entry per day of the month, index 0 = the 1st. Zero means nothing recorded.
+  /// Index into the bundled icon list — the year card prints the glyph beside the name.
+  final int iconIndex;
+
+  /// Current streak, shown as `✓ 10` on the year card.
+  final int streak;
+
+  /// One entry per day. Month mode: the days of that month, index 0 = the 1st. Year mode:
+  /// every day of the year, index 0 = 1 January. Zero means nothing recorded.
   final List<double> intensities;
 
   final bool isQuit;
@@ -39,8 +48,7 @@ final class ShareCardData {
     required this.month,
     required this.daysInMonth,
     required this.rows,
-    required this.yearIntensities,
-    required this.yearStart,
+    required this.period,
     required this.habitCount,
   });
 
@@ -54,26 +62,21 @@ final class ShareCardData {
   /// Month mode: one row per habit.
   final List<ShareCardRow> rows;
 
-  /// Year mode: one intensity per day of the year, index 0 = the 1st of January.
-  ///
-  /// Aggregated across the chosen habits, because a year card is one grid — that is what
-  /// makes it read like a contribution graph instead of eight stacked ones.
-  final List<double> yearIntensities;
-
-  /// The 1st of January of [year], for placing year cells.
-  final Day yearStart;
+  final ShareCardPeriod period;
 
   final int habitCount;
 
-  bool get isYear => yearIntensities.isNotEmpty;
+  bool get isYear => period == ShareCardPeriod.year;
+
+  /// The 1st of the period, for placing cells.
+  Day get periodStart => Day(year, month, 1);
 
   bool get isEmpty => habitCount == 0;
 
   /// Whether anything in the period has something in it — the difference between a card
   /// worth sharing and a blank grid.
   bool get hasActivity =>
-      rows.any((ShareCardRow row) => row.intensities.any((double i) => i > 0)) ||
-      yearIntensities.any((double intensity) => intensity > 0);
+      rows.any((ShareCardRow row) => row.intensities.any((double i) => i > 0));
 }
 
 /// Builds share cards.
@@ -88,12 +91,16 @@ abstract final class ShareCardRules {
     required Day month,
     ShareCardPeriod period = ShareCardPeriod.month,
     int weekStartDay = kDefaultWeekStartDay,
+    Day? today,
   }) {
+    final Day asOf = today ?? month;
+
     if (period == ShareCardPeriod.year) {
       return _buildYear(
         habits: habits,
         logsByHabit: logsByHabit,
         year: month.year,
+        today: asOf,
       );
     }
 
@@ -108,6 +115,12 @@ abstract final class ShareCardRules {
         ShareCardRow(
           title: habit.title,
           hue: habit.hue,
+          iconIndex: habit.iconIndex,
+          streak: StreakRules.compute(
+            habit: habit,
+            logs: history,
+            today: asOf,
+          ).current,
           isQuit: habit.isQuit,
           startWeekdayOffset: first.weekday,
           intensities: List<double>.generate(daysInMonth, (int index) {
@@ -123,56 +136,58 @@ abstract final class ShareCardRules {
       month: month.month,
       daysInMonth: daysInMonth,
       rows: rows,
-      yearIntensities: const <double>[],
-      yearStart: first,
+      period: ShareCardPeriod.month,
       habitCount: rows.length,
     );
   }
 
-  /// A whole year as one grid: each cell is how much of *that day's* habits were done.
+  /// A whole year, **one grid per habit**.
   ///
-  /// The GitHub shape, because it is the one calendar layout people already read without
-  /// being taught it.
+  /// The reference draws a separate contribution graph for each habit, each with its own
+  /// month axis and streak count. One aggregated grid would answer a question nobody asked —
+  /// you cannot see which habit is slipping.
   static ShareCardData _buildYear({
     required List<Habit> habits,
     required Map<String, Map<Day, DayLog>> logsByHabit,
     required int year,
+    required Day today,
   }) {
     final Day start = Day(year, 1, 1);
-    final Day end = Day(year, 12, 31);
-    final int daysInYear = end.daysSince(start) + 1;
+    final int daysInYear = (Day(year, 12, 31).daysSince(start)) + 1;
 
-    final List<double> intensities = List<double>.filled(daysInYear, 0);
-    for (int index = 0; index < daysInYear; index++) {
-      final Day day = start.addDays(index);
-      int required = 0;
-      int satisfied = 0;
-      for (final Habit habit in habits) {
-        if (habit.isQuit || day.isBefore(habit.startDay)) {
-          continue;
-        }
-        final bool isRequired =
-            ScheduleRules.isScheduledOn(habit.schedule, day) ||
-            habit.schedule is QuotaSchedule;
-        if (!isRequired) {
-          continue;
-        }
-        required++;
-        if (habit.isSatisfiedBy(logsByHabit[habit.id]?[day])) {
-          satisfied++;
-        }
-      }
-      intensities[index] = required == 0 ? 0 : satisfied / required;
+    final List<ShareCardRow> rows = <ShareCardRow>[];
+    for (final Habit habit in habits.take(maximumRows)) {
+      final Map<Day, DayLog> history =
+          logsByHabit[habit.id] ?? const <Day, DayLog>{};
+      rows.add(
+        ShareCardRow(
+          title: habit.title,
+          hue: habit.hue,
+          iconIndex: habit.iconIndex,
+          streak: StreakRules.compute(
+            habit: habit,
+            logs: history,
+            today: today,
+          ).current,
+          isQuit: habit.isQuit,
+          startWeekdayOffset: start.weekday,
+          intensities: List<double>.generate(daysInYear, (int index) {
+            final Day day = start.addDays(index);
+            return habit.isQuit
+                ? ((history[day]?.isSlip ?? false) ? 0 : 1)
+                : _intensity(habit, history[day]);
+          }, growable: false),
+        ),
+      );
     }
 
     return ShareCardData(
       year: year,
       month: 1,
       daysInMonth: daysInYear,
-      rows: const <ShareCardRow>[],
-      yearIntensities: intensities,
-      yearStart: start,
-      habitCount: habits.length,
+      rows: rows,
+      period: ShareCardPeriod.year,
+      habitCount: rows.length,
     );
   }
 

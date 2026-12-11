@@ -143,13 +143,14 @@ void main() {
       period: ShareCardPeriod.year,
     );
 
-    test('is one grid of every day in the year', () {
+    test('is one grid per habit, each covering every day of the year', () {
       final ShareCardData card = year(logs: const <String, Map<Day, DayLog>>{});
       expect(card.isYear, isTrue);
-      expect(card.rows, isEmpty);
+      // The reference draws a separate contribution graph per habit.
+      expect(card.rows, hasLength(1));
       // 2026 is not a leap year.
-      expect(card.yearIntensities, hasLength(365));
-      expect(card.yearStart, const Day(2026, 1, 1));
+      expect(card.rows.single.intensities, hasLength(365));
+      expect(card.periodStart, const Day(2026, 1, 1));
     });
 
     test('a leap year has 366 cells', () {
@@ -159,7 +160,7 @@ void main() {
         month: const Day(2024, 6, 1),
         period: ShareCardPeriod.year,
       );
-      expect(card.yearIntensities, hasLength(366));
+      expect(card.rows.single.intensities, hasLength(366));
     });
 
     test('a day is full when every habit due that day was done', () {
@@ -168,9 +169,9 @@ void main() {
           'h1': everyDay(const Day(2026, 3, 1), const Day(2026, 3, 31), ticked),
         },
       );
-      // Index 0 is 1 January, so 1 March is day 59 (0-based).
-      expect(card.yearIntensities.first, 0);
-      expect(card.yearIntensities[73], 1); // 15 March
+      // Index 0 is 1 January, so 15 March is index 73.
+      expect(card.rows.single.intensities.first, 0);
+      expect(card.rows.single.intensities[73], 1);
     });
 
     test('days before a habit existed contribute nothing', () {
@@ -179,16 +180,38 @@ void main() {
         habit: aHabit(startDay: const Day(2026, 12, 1)),
       );
       // January had nothing required, so it is empty rather than scored.
-      expect(card.yearIntensities.first, 0);
+      expect(card.rows.single.intensities.first, 0);
     });
 
-    test('week columns cover the whole year', () {
-      final int columns = ShareCardRules.yearWeekColumns(
-        const Day(2026, 1, 1),
+    test('a year of habits is capped like a month', () {
+      final ShareCardData card = ShareCardRules.build(
+        habits: List<Habit>.generate(
+          12,
+          (int index) => aHabit(id: 'h$index', title: 'Habit $index'),
+        ),
+        logsByHabit: const <String, Map<Day, DayLog>>{},
+        month: november,
+        period: ShareCardPeriod.year,
       );
-      // 53 weeks is the GitHub shape for a normal year.
-      expect(columns, greaterThanOrEqualTo(52));
-      expect(columns, lessThanOrEqualTo(54));
+      expect(card.rows, hasLength(ShareCardRules.maximumRows));
+    });
+
+    test('each row carries the glyph and streak the year card prints', () {
+      final ShareCardData card = ShareCardRules.build(
+        habits: <Habit>[aHabit(startDay: const Day(2026, 11, 30))],
+        logsByHabit: <String, Map<Day, DayLog>>{
+          'h1': everyDay(
+            const Day(2026, 11, 30),
+            const Day(2026, 12, 10),
+            ticked,
+          ),
+        },
+        month: november,
+        period: ShareCardPeriod.year,
+        today: const Day(2026, 12, 10),
+      );
+      expect(card.rows.single.streak, 11);
+      expect(card.rows.single.iconIndex, 0);
     });
   });
 
