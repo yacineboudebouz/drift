@@ -90,9 +90,14 @@ class AppDialog extends StatelessWidget {
               ),
               boxShadow: AppShadows.modal,
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.xl),
-              child: child,
+            // A transparent Material so a TextField or a ripple inside a dialog has an
+            // ancestor. It paints nothing, so the panel stays ours.
+            child: Material(
+              type: MaterialType.transparency,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                child: child,
+              ),
             ),
           ),
         ),

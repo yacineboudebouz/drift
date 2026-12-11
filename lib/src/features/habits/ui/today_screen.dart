@@ -431,7 +431,7 @@ class TodayError extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: AppSpacing.lg),
-          TextButton(onPressed: onRetry, child: const Text(AppStrings.retry)),
+          AppTextAction(label: AppStrings.retry, onPressed: onRetry),
         ],
       ),
     );

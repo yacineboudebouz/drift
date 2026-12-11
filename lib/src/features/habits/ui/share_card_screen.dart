@@ -593,7 +593,11 @@ class _HabitPickerDialogState extends State<HabitPickerDialog> {
               itemBuilder: (BuildContext context, int index) {
                 final Habit habit = widget.habits[index];
                 final bool isChosen = _chosen.contains(habit.id);
-                return InkWell(
+                // GestureDetector, not InkWell: a dialog panel is a DecoratedBox, so
+                // there is no Material ancestor for ink to print on — and the rest of
+                // the app uses GestureDetector anyway.
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: () => setState(() {
                     if (!_chosen.remove(habit.id)) {
                       _chosen.add(habit.id);
