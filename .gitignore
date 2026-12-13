@@ -66,4 +66,10 @@ shots/
 
 # Design-review visits and chart (local working notes)
 .unslop-anything/
+
+# Release signing secrets — never commit
+**/*.jks
+**/*.keystore
+android/key.properties
 refs/
+upload-keystore.jks
