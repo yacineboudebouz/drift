@@ -27,9 +27,14 @@ jobs:
           java-version: "17"
           cache: gradle
 
-      - name: Set up Flutter (stable)
+      # Pinned to the Flutter version developed against locally (see
+      # .metadata revision 6a19cca564). Never track latest stable here:
+      # a new Flutter release raising its AGP/Gradle minimums would break
+      # a tag build mid-release. Bump AGP/Gradle in android/ first, then this.
+      - name: Set up Flutter 3.47.5 (stable)
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: "3.47.5"
           channel: stable
           cache: true
 
