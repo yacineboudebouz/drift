@@ -75,6 +75,7 @@ android/key.properties
 # Launch video production (local only, never committed)
 video/
 video2/
+video3/
 refs/
 upload-keystore.jks
 shots
