@@ -199,58 +199,62 @@ class StatisticsBody extends StatelessWidget {
       children: <Widget>[
         StatsPeriodPicker(period: period, onChanged: onPeriod),
         const SizedBox(height: AppSpacing.md),
-        ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 88),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Expanded(
-                child: StatCard(
-                  label: AppStrings.statScore,
-                  value: entry.score == null
-                      ? AppStrings.noValue
-                      : AppDates.percent(entry.score!.value),
-                  background: palette.warning.withValues(alpha: 0.28),
+        IntrinsicHeight(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 88),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Expanded(
+                  child: StatCard(
+                    label: AppStrings.statScore,
+                    value: entry.score == null
+                        ? AppStrings.noValue
+                        : AppDates.percent(entry.score!.value),
+                    background: palette.warning.withValues(alpha: 0.28),
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: StatCard(
-                  label: AppStrings.detailStreak,
-                  value: '${stats.currentStreak}',
-                  unit: AppStrings.days(stats.currentStreak),
-                  background: ramp.weakest,
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: StatCard(
+                    label: AppStrings.detailStreak,
+                    value: '${stats.currentStreak}',
+                    unit: AppStrings.days(stats.currentStreak),
+                    background: ramp.weakest,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 88),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Expanded(
-                child: StatCard(
-                  label: AppStrings.statBestStreak,
-                  value: '${stats.bestStreak}',
-                  unit: AppStrings.days(stats.bestStreak),
-                  background: palette.surface,
+        IntrinsicHeight(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 88),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Expanded(
+                  child: StatCard(
+                    label: AppStrings.statBestStreak,
+                    value: '${stats.bestStreak}',
+                    unit: AppStrings.days(stats.bestStreak),
+                    background: palette.surface,
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: StatCard(
-                  label: AppStrings.statCompletions,
-                  value: '${stats.completedDays}',
-                  // A fixed green member of the offered hues, so the four
-                  // cards keep their yellow/blue/paper/mint places whatever
-                  // colour this habit wears.
-                  background: context.habitRampFor(142).weakest,
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: StatCard(
+                    label: AppStrings.statCompletions,
+                    value: '${stats.completedDays}',
+                    // A fixed green member of the offered hues, so the four
+                    // cards keep their yellow/blue/paper/mint places whatever
+                    // colour this habit wears.
+                    background: context.habitRampFor(142).weakest,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         const SizedBox(height: AppSpacing.xl),

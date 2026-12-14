@@ -143,9 +143,16 @@ class AchievementsBody extends StatelessWidget {
                   milestone.kind == MilestoneKind.streakThreshold,
             )
             .toList()
-          ..sort(
-            (Milestone a, Milestone b) => a.day.serial.compareTo(b.day.serial),
-          );
+          ..sort((Milestone a, Milestone b) {
+            final int byDay = a.day.serial.compareTo(b.day.serial);
+            if (byDay != 0) {
+              return byDay;
+            }
+            // Same day: the start reads before the badge it already earned.
+            final int aRank = a.kind == MilestoneKind.started ? 0 : 1;
+            final int bRank = b.kind == MilestoneKind.started ? 0 : 1;
+            return aRank.compareTo(bRank);
+          });
 
     final int best = entry.streak.best;
     final List<Achievement> remaining = AchievementRules.all

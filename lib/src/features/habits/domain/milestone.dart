@@ -179,7 +179,17 @@ abstract final class MilestoneRules {
       }
     }
 
-    found.sort((Milestone a, Milestone b) => b.day.compareTo(a.day));
+    // Newest first; on the same day the start itself reads last, after the
+    // badges that day already earned.
+    found.sort((Milestone a, Milestone b) {
+      final int byDay = b.day.compareTo(a.day);
+      if (byDay != 0) {
+        return byDay;
+      }
+      final int aRank = a.kind == MilestoneKind.started ? 1 : 0;
+      final int bRank = b.kind == MilestoneKind.started ? 1 : 0;
+      return aRank.compareTo(bRank);
+    });
     if (found.length > limit) {
       return found.sublist(0, limit);
     }

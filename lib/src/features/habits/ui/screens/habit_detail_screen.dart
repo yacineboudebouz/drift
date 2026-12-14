@@ -491,69 +491,71 @@ class DetailStats extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 96),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Expanded(
-                child: AppSurface(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        AppStrings.detailStreak,
-                        style: text.bodySmall?.copyWith(
-                          color: palette.onSurfaceMuted,
+        IntrinsicHeight(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 96),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Expanded(
+                  child: AppSurface(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          AppStrings.detailStreak,
+                          style: text.bodySmall?.copyWith(
+                            color: palette.onSurfaceMuted,
+                          ),
                         ),
-                      ),
-                      const Spacer(),
-                      AppNumeral(
-                        value: '${entry.streak.current}',
-                        unit: AppStrings.days(entry.streak.current),
-                        scale: AppNumeralScale.lg,
-                      ),
-                    ],
+                        const Spacer(),
+                        AppNumeral(
+                          value: '${entry.streak.current}',
+                          unit: AppStrings.days(entry.streak.current),
+                          scale: AppNumeralScale.lg,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: AppSurface(
-                  fillColor: palette.warning.withValues(alpha: 0.28),
-                  borderColor: const Color(0x00000000),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          Text(
-                            AppStrings.detailScore,
-                            style: text.bodySmall?.copyWith(
-                              color: palette.onSurface,
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: AppSurface(
+                    fillColor: palette.warning.withValues(alpha: 0.28),
+                    borderColor: const Color(0x00000000),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Row(
+                          children: <Widget>[
+                            Text(
+                              AppStrings.detailScore,
+                              style: text.bodySmall?.copyWith(
+                                color: palette.onSurface,
+                              ),
                             ),
-                          ),
-                          const Spacer(),
-                          Text(
-                            AppStrings.bestLine(entry.streak.best),
-                            style: text.bodySmall?.copyWith(
-                              color: palette.onSurfaceMuted,
+                            const Spacer(),
+                            Text(
+                              AppStrings.bestLine(entry.streak.best),
+                              style: text.bodySmall?.copyWith(
+                                color: palette.onSurfaceMuted,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const Spacer(),
-                      AppNumeral(
-                        value: entry.score == null
-                            ? AppStrings.noValue
-                            : AppDates.percent(entry.score!.value),
-                        scale: AppNumeralScale.lg,
-                      ),
-                    ],
+                          ],
+                        ),
+                        const Spacer(),
+                        AppNumeral(
+                          value: entry.score == null
+                              ? AppStrings.noValue
+                              : AppDates.percent(entry.score!.value),
+                          scale: AppNumeralScale.lg,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         if (habit.description.isNotEmpty) ...<Widget>[
